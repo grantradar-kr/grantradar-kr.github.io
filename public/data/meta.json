@@ -1,8 +1,8 @@
 {
  "app": "보조금 레이더",
  "app_en": "GrantRadar KR",
- "generated_at": "2026-11-29T06:46:52+09:00",
- "started_at": "2026-11-29T06:32:31+09:00",
+ "generated_at": "2026-11-29T18:58:18+09:00",
+ "started_at": "2026-11-29T18:45:26+09:00",
  "today": "2026-11-29",
  "total": 17036,
  "raw_total": 20682,
@@ -90,21 +90,21 @@
    "ok": true,
    "count": 3997,
    "cached": false,
-   "elapsed_sec": 41.68
+   "elapsed_sec": 36.26
   },
   {
    "source": "bokjiro",
    "ok": true,
    "count": 5628,
    "cached": false,
-   "elapsed_sec": 700.07
+   "elapsed_sec": 626.71
   },
   {
    "source": "bizinfo",
    "ok": true,
    "count": 120,
    "cached": false,
-   "elapsed_sec": 28.15
+   "elapsed_sec": 24.3
   },
   {
    "source": "kstartup",
@@ -118,10 +118,10 @@
    "ok": true,
    "count": 10892,
    "cached": false,
-   "elapsed_sec": 84.29
+   "elapsed_sec": 77.13
   }
  ],
- "elapsed_sec": 861.52,
+ "elapsed_sec": 771.74,
  "data_bytes": 13559358,
  "license": "공공데이터포털·온통청년·복지로·기업마당·K-Startup 공개 데이터 기반 (민간 정보 매칭 서비스)"
 }
