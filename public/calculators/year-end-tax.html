@@ -81,6 +81,17 @@ footer.site .links{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;font-w
 .ad{margin:20px 0;padding:10px 0;border-top:1px solid #e6ece9;border-bottom:1px solid #e6ece9}
 .ad-label{font-size:10px;font-weight:800;letter-spacing:.1em;color:#9aa8a3;margin:0 0 6px}
 .morebtn{display:block;text-align:center;background:#fff;border:1px solid #d8e3df;border-radius:12px;padding:11px;font-weight:800;font-size:13px;color:#0a6b55;margin:16px 0}
+.calcnav{display:grid;gap:8px;grid-template-columns:1fr;margin-top:10px}
+@media(min-width:560px){.calcnav{grid-template-columns:1fr 1fr}}
+.calcnav a{display:flex;flex-direction:column;justify-content:center;background:#fff;border:1px solid #e6ece9;border-radius:12px;padding:11px 13px;font-weight:800;font-size:13px;color:#0b1220;line-height:1.45}
+.calcnav a span{display:block;font-size:11.5px;font-weight:600;color:#5b6a65;margin-top:2px}
+.calcnav a:hover{border-color:#12b98d;text-decoration:none}
+.sharebox{background:#fff;border:1px solid #e6ece9;border-radius:14px;padding:14px 16px;margin:18px 0}
+.sharebox strong{display:block;font-size:13px;color:#0b1220}
+.sharebox p{margin:4px 0 0;font-size:12px;color:#5b6a65;line-height:1.6}
+.sharebtn{display:inline-block;margin-top:10px;background:#0a6b55;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer}
+.sharebtn:active{transform:translateY(1px)}
+.sharemsg{margin:8px 0 0;font-size:11.5px;font-weight:700;color:#0a6b55;min-height:16px}
 </style>
 <style>
 .calc{background:#fff;border:1px solid #e6ece9;border-radius:16px;padding:16px 18px;margin:18px 0}
@@ -185,6 +196,11 @@ footer.site .links{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;font-w
   기부금, 주택자금 공제는 반영하지 않았습니다. 실제 환급액은 회사가 원천징수한 세액과 최종 결정세액의 차이로 확정됩니다.</p>
 </form>
 <script>
+(function(){var h=location.hash.replace(/^#/,'');if(!h||h.indexOf('=')<0)return;
+  h.split('&').forEach(function(kv){var p=kv.split('=');if(p.length<2)return;
+    var el=document.getElementById(p[0]);if(!el)return;var v=decodeURIComponent(p.slice(1).join('='));
+    if(el.type==='checkbox'){el.checked=(v==='1'||v==='true');}
+    else if(el.tagName==='SELECT'){el.value=v;}else{el.value=v;}});})();
 function calcWon(v){return Math.round(v).toLocaleString('ko-KR')+'원';}
 function calcNum(id){var el=document.getElementById(id);if(!el)return 0;
   var v=parseInt(String(el.value).replace(/[^0-9]/g,''),10);return isNaN(v)?0:v;}
@@ -195,7 +211,7 @@ function calcBind(ids,fn){ids.forEach(function(id){var el=document.getElementByI
 // 2026년 귀속(2027년 1~2월 연말정산) 기준 — src/lib/calculators.ts 와 같은 값·같은 계산 순서.
 var Y={earnedCap:20000000,personal:1500000,standard:130000,local:0.1,insRate:0.094,
   card:{thr:0.25,credit:0.15,check:0.30,market:0.40,transit:0.40,baseLow:3000000,baseHigh:2500000,
-        childUnit:500000,addLow:3000000,addHigh:2000000,high:70000000},
+        childUnit:500000,childUnitHigh:250000,addLow:3000000,addHigh:2000000,high:70000000},
   pension:{savingsLimit:6000000,totalLimit:9000000,rateLow:0.165,rateHigh:0.132,salaryCap:55000000},
   medical:{thr:0.03,rate:0.15,limit:7000000}};
 var BR=[[14000000,0.06,0],[50000000,0.15,1260000],[88000000,0.24,5760000],[150000000,0.35,15440000],
@@ -242,7 +258,8 @@ function cardCalc(g,kids,s,c,m,t){
   }
   var pre=Math.max(0,Math.round(raw-minus));
   var high=g>Y.card.high;
-  var baseLimit=(high?Y.card.baseHigh:Y.card.baseLow)+(kids>=2?Y.card.childUnit*2:(kids===1?Y.card.childUnit:0));
+  var childUnit=high?Y.card.childUnitHigh:Y.card.childUnit;
+  var baseLimit=(high?Y.card.baseHigh:Y.card.baseLow)+(kids>=2?childUnit*2:(kids===1?childUnit:0));
   var addLimit=high?Y.card.addHigh:Y.card.addLow;
   var baseUsed=Math.min(pre,baseLimit),excess=Math.max(0,pre-baseLimit);
   var pref=Math.round(m*Y.card.market+t*Y.card.transit);
@@ -435,7 +452,7 @@ calcBind(['ye-gross','ye-dependents','ye-children','ye-insurance','ye-card-credi
 <table><caption>2026년 사용분 신용카드 등 소득공제 (조세특례제한법 제126조의2)</caption>
 <thead><tr><th>구분</th><th>공제율</th><th>한도</th></tr></thead>
 <tbody>
-<tr><td>신용카드</td><td>15%</td><td rowspan="2">기본 한도 — 총급여 7,000만 원 이하 300만 원, 7,000만 원 초과 250만 원 (자녀 등 1명 +50만·2명 이상 +100만 원)</td></tr>
+<tr><td>신용카드</td><td>15%</td><td rowspan="2">기본 한도 — 총급여 7,000만 원 이하 300만 원, 7,000만 원 초과 250만 원<br />자녀 등 부양가족 가산 — 7,000만 원 이하 1명 50만·2명 이상 100만 원 / 7,000만 원 초과 1명 25만·2명 이상 50만 원</td></tr>
 <tr><td>체크카드·현금영수증</td><td>30%</td></tr>
 <tr><td>전통시장</td><td>40%</td><td rowspan="2">추가 한도 — 7,000만 원 이하 300만 원, 7,000만 원 초과 200만 원</td></tr>
 <tr><td>대중교통</td><td>40%</td></tr>
@@ -471,7 +488,51 @@ calcBind(['ye-gross','ye-dependents','ye-children','ye-insurance','ye-card-credi
 <tr><td>연말정산 간소화 확인</td><td>2027년 1월</td><td>홈택스에서 누락 자료 확인 후 회사에 제출</td></tr>
 </tbody></table>
 <h2>환급금은 이렇게 정해진다</h2><p>회사는 매달 간이세액표로 세금을 미리 떼고, 이듬해 1∼2월 연말정산에서 1년치를 다시 계산합니다. 결정세액이 기납부세액보다 적으면 차액이 2월 급여에 더해지고(환급), 많으면 급여에서 더 빠집니다(추납). 그래서 같은 공제라도 원천징수된 세금이 많았던 사람이 환급액이 커집니다.</p><p>놓친 공제가 있다면 5년 안에 돌려받을 수 있습니다. 홈택스 '종합소득세 신고 → 경정청구'에서 신청하면 되고, 이때도 월세 계약서·이체 내역 같은 증빙은 직접 챙겨야 합니다.</p><p class="note">2026년 8월 정부 세제개편안에는 2027년 사용분부터 대중교통 40% 우대를 없애고 추가 한도를 100만 원씩 줄이는 내용이 담겼습니다. 국회 심의 중이므로 2026년 귀속 연말정산에는 현행 기준이 적용됩니다.</p>
-<section class="card faqbox"><h2>자주 묻는 질문</h2><dl class="dl"><dt>Q. 연말정산 때 받는 돈은 환급금인가요, 절세액인가요?</dt><dd>둘은 다릅니다. 이 계산기의 '줄어드는 세금'은 공제를 하나도 챙기지 않았을 때와 비교한 소득세·지방소득세 감소분입니다. 실제 환급금은 1년 동안 회사가 원천징수한 세액에서 최종 결정세액을 뺀 금액이므로, 기납부세액을 입력하면 예상 환급액을 따로 보여 줍니다. 원천징수영수증의 기납부세액 칸을 보면 됩니다.</dd><dt>Q. 12월에 체크카드로 바꾸면 정말 유리한가요?</dt><dd>총급여의 25%(최저사용금액)를 신용카드만으로 이미 넘겼고 공제 한도가 남아 있다면 유리합니다. 체크카드·현금영수증은 30%로 신용카드 15%의 두 배인데, 문턱은 공제율이 낮은 신용카드 사용분부터 채워지기 때문입니다. 반대로 아직 25%를 못 넘었다면 신용카드 한도는 물론 체크카드로 더 써도 늘어나는 공제액은 같습니다(문턱 × 15%). 1년에 쓴 순서와 관계없이 연간 합계로 계산합니다.</dd><dt>Q. 연금저축과 IRP는 12월 31일에 넣어도 되나요?</dt><dd>법으로는 12월 31일까지 납입하면 그해 세액공제 대상입니다. 다만 금융사별 이체 마감 시간이 달라 12월 마지막 주에는 처리가 밀립니다. 늦어도 12월 30일까지 이체를 끝내고, 납입확인서나 계좌 거래 내역으로 입금일을 확인해 두는 편이 안전합니다. 연금저축만으로는 600만 원, IRP를 더하면 900만 원까지 공제됩니다.</dd><dt>Q. 고향사랑기부금은 10만 원만 내면 공짜인가요?</dt><dd>10만 원을 기부하면 소득세 9만 909원과 지방소득세 9,091원을 합해 10만 원이 세액공제되고, 지자체가 기부금의 30% 이내(최대 3만 원 상당) 답례품을 줍니다. 다만 세액공제는 낼 세금이 있어야 효과가 있고, 결정세액이 0원이면 돌려받을 세금이 없습니다.</dd><dt>Q. 계산 결과와 회사 연말정산 결과가 다른 이유는 무엇인가요?</dt><dd>이 계산기는 근로소득공제·인적공제·4대보험료·카드 소득공제와 주요 세액공제만 반영합니다. 보장성 보험료, 주택자금 공제, 기부금, 신용카드 가족 사용분, 맞벌이 배우자와의 공제 배분, 결정세액 한도에 걸린 공제 등은 빠져 있습니다. 4대보험료를 비우면 총급여의 9.4%로 추정하므로 실제 원천징수영수증의 공제액과 차이가 날 수 있습니다.</dd></dl></section><section class="card"><h2>함께 보면 좋은 자료</h2><ul><li><a href="../guides/year-end-tax-checklist.html">12월 막판 절세 체크리스트 — 12월 31일까지 챙길 것</a></li><li><a href="../guides/card-deduction-guide.html">신용카드 vs 체크카드 공제 황금비율</a></li><li><a href="../guides/monthly-rent-tax-credit.html">월세 세액공제 17%·15% 조건과 최대 170만 원</a></li><li><a href="../categories/finance.html">생활·금융·긴급복지</a></li><li><a href="../categories/housing.html">주거 보조금 모음</a></li><li><a href="../index.html#/calculators/year-end-tax">앱에서 같은 계산기 열기</a></li></ul></section><div class="cta"><strong>계산이 끝났다면, 받을 수 있는 공고를 확인하세요</strong><p class="meta" style="color:#c8d3cf">나이·직군·가구 상황·지역을 넣으면 일치율 순으로 정리됩니다. 로그인 없이 이용할 수 있습니다.</p><a href="../index.html#/onboarding">내 조건으로 공고 찾기</a></div>
+<section class="card faqbox"><h2>자주 묻는 질문</h2><dl class="dl"><dt>Q. 연말정산 때 받는 돈은 환급금인가요, 절세액인가요?</dt><dd>둘은 다릅니다. 이 계산기의 '줄어드는 세금'은 공제를 하나도 챙기지 않았을 때와 비교한 소득세·지방소득세 감소분입니다. 실제 환급금은 1년 동안 회사가 원천징수한 세액에서 최종 결정세액을 뺀 금액이므로, 기납부세액을 입력하면 예상 환급액을 따로 보여 줍니다. 원천징수영수증의 기납부세액 칸을 보면 됩니다.</dd><dt>Q. 12월에 체크카드로 바꾸면 정말 유리한가요?</dt><dd>총급여의 25%(최저사용금액)를 신용카드만으로 이미 넘겼고 공제 한도가 남아 있다면 유리합니다. 체크카드·현금영수증은 30%로 신용카드 15%의 두 배인데, 문턱은 공제율이 낮은 신용카드 사용분부터 채워지기 때문입니다. 반대로 아직 25%를 못 넘었다면 신용카드 한도는 물론 체크카드로 더 써도 늘어나는 공제액은 같습니다(문턱 × 15%). 1년에 쓴 순서와 관계없이 연간 합계로 계산합니다.</dd><dt>Q. 연금저축과 IRP는 12월 31일에 넣어도 되나요?</dt><dd>법으로는 12월 31일까지 납입하면 그해 세액공제 대상입니다. 다만 금융사별 이체 마감 시간이 달라 12월 마지막 주에는 처리가 밀립니다. 늦어도 12월 30일까지 이체를 끝내고, 납입확인서나 계좌 거래 내역으로 입금일을 확인해 두는 편이 안전합니다. 연금저축만으로는 600만 원, IRP를 더하면 900만 원까지 공제됩니다.</dd><dt>Q. 고향사랑기부금은 10만 원만 내면 공짜인가요?</dt><dd>10만 원을 기부하면 소득세 9만 909원과 지방소득세 9,091원을 합해 10만 원이 세액공제되고, 지자체가 기부금의 30% 이내(최대 3만 원 상당) 답례품을 줍니다. 다만 세액공제는 낼 세금이 있어야 효과가 있고, 결정세액이 0원이면 돌려받을 세금이 없습니다.</dd><dt>Q. 계산 결과와 회사 연말정산 결과가 다른 이유는 무엇인가요?</dt><dd>이 계산기는 근로소득공제·인적공제·4대보험료·카드 소득공제와 주요 세액공제만 반영합니다. 보장성 보험료, 주택자금 공제, 기부금, 신용카드 가족 사용분, 맞벌이 배우자와의 공제 배분, 결정세액 한도에 걸린 공제 등은 빠져 있습니다. 4대보험료를 비우면 총급여의 9.4%로 추정하므로 실제 원천징수영수증의 공제액과 차이가 날 수 있습니다.</dd></dl></section><section class="card"><h2>함께 보면 좋은 자료</h2><ul><li><a href="../guides/year-end-tax-checklist.html">12월 막판 절세 체크리스트 — 12월 31일까지 챙길 것</a></li><li><a href="../guides/card-deduction-guide.html">신용카드 vs 체크카드 공제 황금비율</a></li><li><a href="../guides/monthly-rent-tax-credit.html">월세 세액공제 17%·15% 조건과 최대 170만 원</a></li><li><a href="../categories/finance.html">생활·금융·긴급복지</a></li><li><a href="../categories/housing.html">주거 보조금 모음</a></li><li><a href="../index.html#/calculators/year-end-tax">앱에서 같은 계산기 열기</a></li></ul></section><div class="cta"><strong>계산이 끝났다면, 받을 수 있는 공고를 확인하세요</strong><p class="meta" style="color:#c8d3cf">나이·직군·가구 상황·지역을 넣으면 일치율 순으로 정리됩니다. 로그인 없이 이용할 수 있습니다.</p><a href="../index.html#/onboarding">내 조건으로 공고 찾기</a></div><section class="card"><h2>다른 인기 계산기 바로가기</h2><div class="calcnav"><a href="../calculators/monthly-rent.html">월세 세액공제 계산기<span>17%·15% 공제액 비교</span></a><a href="../calculators/eitc.html">근로·자녀장려금 계산기<span>가구 유형·소득·재산으로 예상액</span></a><a href="../calculators/unemployment-benefit.html">실업급여 계산기<span>1일 급여와 수급일수</span></a><a href="../calculators/median-income.html">기준중위소득 판정<span>급여별 기준선 통과 여부</span></a></div></section><div class="sharebox"><strong>이 계산 결과 그대로 보내기</strong><p>지금 입력한 값과 결과가 담긴 링크로 공유됩니다. 받은 사람은 같은 숫자로 바로 이어서 계산할 수 있습니다.</p><button type="button" class="sharebtn" data-share="1" data-share-mode="calc" data-share-text="2026 연말정산 절세 시뮬레이터 — 예상 환급액과 12월 막판 절세 · 보조금 레이더">결과 링크 공유하기</button><p class="sharemsg" aria-live="polite"></p></div><script>
+(function(){
+  function nearMsg(el,t){var b=el.closest?el.closest('.sharebox'):null;var m=b&&b.querySelector('.sharemsg');if(m)m.textContent=t;}
+  function copyText(t){
+    if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(t);}
+    return new Promise(function(res,rej){
+      var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');
+      a.style.position='absolute';a.style.left='-9999px';document.body.appendChild(a);a.select();
+      try{document.execCommand('copy')?res():rej(new Error('copy-failed'));}catch(e){rej(e);}
+      document.body.removeChild(a);
+    });
+  }
+  function calcState(){
+    var parts=[];var els=document.querySelectorAll('form.calc [id]');
+    for(var i=0;i<els.length;i++){var el=els[i];if(!el.id)continue;
+      if(el.type==='checkbox'){if(el.checked)parts.push(el.id+'=1');}
+      else if(el.value!==''&&el.value!=null){parts.push(el.id+'='+encodeURIComponent(el.value));}}
+    return parts.join('&');
+  }
+  function run(btn){
+    var url=location.href.split('#')[0];
+    var text=btn.getAttribute('data-share-text')||document.title;
+    if(btn.getAttribute('data-share-mode')==='calc'){
+      var st=calcState();if(st)url=url+'#'+st;
+      var big=document.querySelector('.out .big');
+      if(big&&big.textContent.trim())text=text+' — '+big.textContent.trim();
+    }
+    var full=text+'\n'+url;
+    if(navigator.share){
+      navigator.share({title:document.title,text:text,url:url}).then(function(){
+        nearMsg(btn,'공유 창을 열었습니다.');
+      }).catch(function(e){
+        if(e&&e.name==='AbortError'){nearMsg(btn,'공유를 취소했습니다.');return;}
+        copyText(full).then(function(){nearMsg(btn,'링크를 복사했습니다. 카톡에 붙여넣으세요.');})
+          .catch(function(){nearMsg(btn,'복사가 막혔습니다. 주소창의 링크를 복사해 주세요.');});
+      });
+      return;
+    }
+    copyText(full).then(function(){nearMsg(btn,'링크를 복사했습니다. 카톡에 붙여넣으세요.');})
+      .catch(function(){nearMsg(btn,'복사가 막혔습니다. 주소창의 링크를 복사해 주세요.');});
+  }
+  var btns=document.querySelectorAll('[data-share]');
+  for(var i=0;i<btns.length;i++){(function(btn){btn.addEventListener('click',function(){run(btn);});})(btns[i]);}
+})();
+</script>
 </div></main>
 <footer class="site"><div class="wrap">
 <div class="links"><a href="../index.html">홈</a><a href="../calculators/">모의계산기</a><a href="../guides/">가이드</a><a href="../categories/">분야·대상별 보조금</a><a href="../about.html">서비스 소개</a><a href="../privacy.html">개인정보처리방침</a><a href="../terms.html">이용약관</a></div>

@@ -42,6 +42,8 @@ ADSENSE_PUB = ADSENSE_CLIENT[3:] if ADSENSE_CLIENT.startswith("ca-") else ADSENS
 # 광고 단위 ID. 심사 통과 후 ADSENSE_SLOT 을 지정하면 정적 페이지에도 광고가 붙는다.
 # 미설정이면 빈 <ins> 를 만들지 않는다(AdSense 정책: 광고 코드가 내용 없이 노출되지 않도록).
 ADSENSE_SLOT = (os.environ.get("ADSENSE_SLOT") or "").strip()
+# IndexNow 키. https://grantradar-kr.github.io/{key}.txt 로 배포되면 Bing·네이버 등에 즉시 색인 핑을 보낼 수 있다.
+INDEXNOW_KEY = (os.environ.get("INDEXNOW_KEY") or "").strip() or "b7f3e9c2a45d4f1e8c6a2b9d3e7f0c14"
 
 SOURCE_LABELS = {
     "youthcenter": "온통청년",
@@ -120,6 +122,17 @@ footer.site .links{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;font-w
 .ad{margin:20px 0;padding:10px 0;border-top:1px solid #e6ece9;border-bottom:1px solid #e6ece9}
 .ad-label{font-size:10px;font-weight:800;letter-spacing:.1em;color:#9aa8a3;margin:0 0 6px}
 .morebtn{display:block;text-align:center;background:#fff;border:1px solid #d8e3df;border-radius:12px;padding:11px;font-weight:800;font-size:13px;color:#0a6b55;margin:16px 0}
+.calcnav{display:grid;gap:8px;grid-template-columns:1fr;margin-top:10px}
+@media(min-width:560px){.calcnav{grid-template-columns:1fr 1fr}}
+.calcnav a{display:flex;flex-direction:column;justify-content:center;background:#fff;border:1px solid #e6ece9;border-radius:12px;padding:11px 13px;font-weight:800;font-size:13px;color:#0b1220;line-height:1.45}
+.calcnav a span{display:block;font-size:11.5px;font-weight:600;color:#5b6a65;margin-top:2px}
+.calcnav a:hover{border-color:#12b98d;text-decoration:none}
+.sharebox{background:#fff;border:1px solid #e6ece9;border-radius:14px;padding:14px 16px;margin:18px 0}
+.sharebox strong{display:block;font-size:13px;color:#0b1220}
+.sharebox p{margin:4px 0 0;font-size:12px;color:#5b6a65;line-height:1.6}
+.sharebtn{display:inline-block;margin-top:10px;background:#0a6b55;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer}
+.sharebtn:active{transform:translateY(1px)}
+.sharemsg{margin:8px 0 0;font-size:11.5px;font-weight:700;color:#0a6b55;min-height:16px}
 """
 
 INLINE_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)|\*\*([^*]+)\*\*")
@@ -158,6 +171,89 @@ def ad_unit() -> str:
         f'data-ad-client="{esc(ADSENSE_CLIENT)}" data-ad-slot="{esc(ADSENSE_SLOT)}" '
         'data-ad-format="auto" data-full-width-responsive="true"></ins></div>'
         "<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>"
+    )
+
+
+# ------------------------------------------------ 계산기 상호 링크 · 결과 공유
+POPULAR_CALCS = [
+    ("year-end-tax", "연말정산 절세 시뮬레이터", "예상 결정세액·환급액"),
+    ("monthly-rent", "월세 세액공제 계산기", "17%·15% 공제액 비교"),
+    ("eitc", "근로·자녀장려금 계산기", "가구 유형·소득·재산으로 예상액"),
+    ("unemployment-benefit", "실업급여 계산기", "1일 급여와 수급일수"),
+    ("median-income", "기준중위소득 판정", "급여별 기준선 통과 여부"),
+]
+
+SHARE_JS = """<script>
+(function(){
+  function nearMsg(el,t){var b=el.closest?el.closest('.sharebox'):null;var m=b&&b.querySelector('.sharemsg');if(m)m.textContent=t;}
+  function copyText(t){
+    if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(t);}
+    return new Promise(function(res,rej){
+      var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');
+      a.style.position='absolute';a.style.left='-9999px';document.body.appendChild(a);a.select();
+      try{document.execCommand('copy')?res():rej(new Error('copy-failed'));}catch(e){rej(e);}
+      document.body.removeChild(a);
+    });
+  }
+  function calcState(){
+    var parts=[];var els=document.querySelectorAll('form.calc [id]');
+    for(var i=0;i<els.length;i++){var el=els[i];if(!el.id)continue;
+      if(el.type==='checkbox'){if(el.checked)parts.push(el.id+'=1');}
+      else if(el.value!==''&&el.value!=null){parts.push(el.id+'='+encodeURIComponent(el.value));}}
+    return parts.join('&');
+  }
+  function run(btn){
+    var url=location.href.split('#')[0];
+    var text=btn.getAttribute('data-share-text')||document.title;
+    if(btn.getAttribute('data-share-mode')==='calc'){
+      var st=calcState();if(st)url=url+'#'+st;
+      var big=document.querySelector('.out .big');
+      if(big&&big.textContent.trim())text=text+' — '+big.textContent.trim();
+    }
+    var full=text+'\\n'+url;
+    if(navigator.share){
+      navigator.share({title:document.title,text:text,url:url}).then(function(){
+        nearMsg(btn,'공유 창을 열었습니다.');
+      }).catch(function(e){
+        if(e&&e.name==='AbortError'){nearMsg(btn,'공유를 취소했습니다.');return;}
+        copyText(full).then(function(){nearMsg(btn,'링크를 복사했습니다. 카톡에 붙여넣으세요.');})
+          .catch(function(){nearMsg(btn,'복사가 막혔습니다. 주소창의 링크를 복사해 주세요.');});
+      });
+      return;
+    }
+    copyText(full).then(function(){nearMsg(btn,'링크를 복사했습니다. 카톡에 붙여넣으세요.');})
+      .catch(function(){nearMsg(btn,'복사가 막혔습니다. 주소창의 링크를 복사해 주세요.');});
+  }
+  var btns=document.querySelectorAll('[data-share]');
+  for(var i=0;i<btns.length;i++){(function(btn){btn.addEventListener('click',function(){run(btn);});})(btns[i]);}
+})();
+</script>"""
+
+
+def popular_calcs_html(current: str | None = None, heading: str = "다른 인기 계산기 바로가기") -> str:
+    links = "".join(
+        f'<a href="../calculators/{slug}.html">{esc(label)}<span>{esc(desc)}</span></a>'
+        for slug, label, desc in POPULAR_CALCS
+        if slug != current
+    )
+    return f'<section class="card"><h2>{esc(heading)}</h2><div class="calcnav">{links}</div></section>'
+
+
+def share_html(title: str, is_calculator: bool = False) -> str:
+    if is_calculator:
+        heading = "이 계산 결과 그대로 보내기"
+        desc = "지금 입력한 값과 결과가 담긴 링크로 공유됩니다. 받은 사람은 같은 숫자로 바로 이어서 계산할 수 있습니다."
+        label = "결과 링크 공유하기"
+        mode = ' data-share-mode="calc"'
+    else:
+        heading = "이 글이 도움이 됐다면 공유해 주세요"
+        desc = "링크를 복사해 카톡·커뮤니티에 붙여넣으면 그대로 열립니다."
+        label = "링크 공유하기"
+        mode = ""
+    return (
+        f'<div class="sharebox"><strong>{esc(heading)}</strong><p>{esc(desc)}</p>'
+        f'<button type="button" class="sharebtn" data-share="1"{mode} data-share-text="{esc(title)} · {esc(BRAND)}">{esc(label)}</button>'
+        '<p class="sharemsg" aria-live="polite"></p></div>' + SHARE_JS
     )
 
 
@@ -305,6 +401,8 @@ def guide_page(guide: dict) -> str:
         '<p class="meta" style="color:#c8d3cf">가이드는 판단 기준을 설명합니다. 실제 공고는 조건을 입력하면 일치율 순으로 정리됩니다.</p>'
         '<a href="../index.html#/home">보조금 레이더에서 추천 보기</a></div>'
     )
+    parts.append(popular_calcs_html())
+    parts.append(share_html(guide["title"]))
 
     url = f"{SITE}/guides/{guide['slug']}.html"
     article_ld = {
@@ -796,7 +894,8 @@ def calculator_page(slug: str) -> str:
             ]
         )
     )
-    return page(meta["title"], meta["description"], calc_body(slug), "../", extra, og_type="website", canonical=url)
+    body = calc_body(slug) + popular_calcs_html(slug) + share_html(meta["h1"], is_calculator=True)
+    return page(meta["title"], meta["description"], body, "../", extra, og_type="website", canonical=url)
 
 
 def load_policies() -> tuple[list[dict], dict]:
@@ -1349,6 +1448,7 @@ def main() -> int:
     (PUBLIC / "rss.xml").write_text(rss, encoding="utf-8")
     (PUBLIC / "robots.txt").write_text(ROBOTS, encoding="utf-8")
     (PUBLIC / "ads.txt").write_text(f"google.com, {ADSENSE_PUB}, DIRECT, f08c47fec0942fa0\n", encoding="utf-8")
+    (PUBLIC / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY + "\n", encoding="utf-8")
 
     print("=== 정적 콘텐츠 생성 ===")
     print(f"  가이드 {len(items)}편 → public/guides/*.html")
@@ -1361,7 +1461,7 @@ def main() -> int:
         print(f"    · {hub['slug']} ({hub['kind']}, {hub_counts[hub['slug']]:,}건)")
     urls = sitemap.count("<loc>")
     print(f"  public/about.html · privacy.html · terms.html")
-    print(f"  public/sitemap.xml ({urls}개 URL) · rss.xml (항목 {rss.count('<item>')}개) · robots.txt · ads.txt")
+    print(f"  public/sitemap.xml ({urls}개 URL) · rss.xml (항목 {rss.count('<item>')}개) · robots.txt · ads.txt · {INDEXNOW_KEY}.txt")
     print(f"  광고 단위: {'설정됨 (slot ' + ADSENSE_SLOT + ')' if ADSENSE_SLOT else '미설정 → <ins> 렌더 안 함'}")
     return 0
 

@@ -406,7 +406,10 @@ export const YEAR_END = {
     transitRate: 0.4,
     baseLow: 3000000,
     baseHigh: 2500000,
+    /** 자녀 1명당 기본한도 가산 — 총급여 7,000만 원 이하 */
     childUnit: 500000,
+    /** 자녀 1명당 기본한도 가산 — 총급여 7,000만 원 초과 (조특법 §126의2⑩2호) */
+    childUnitHigh: 250000,
     addLow: 3000000,
     addHigh: 2000000,
     highSalary: 70000000,
@@ -516,8 +519,10 @@ export function calcCardDeduction(input: CardInput): CardResult {
 
   const kids = Math.max(0, Math.floor(input.children || 0))
   const high = gross > c.highSalary
+  // 자녀 가산은 총급여 7,000만 원 초과 구간에서 절반(1명 25만·2명 이상 50만 원)만 적용된다.
+  const childUnit = high ? c.childUnitHigh : c.childUnit
   const baseLimit =
-    (high ? c.baseHigh : c.baseLow) + (kids >= 2 ? c.childUnit * 2 : kids === 1 ? c.childUnit : 0)
+    (high ? c.baseHigh : c.baseLow) + (kids >= 2 ? childUnit * 2 : kids === 1 ? childUnit : 0)
   const addLimit = high ? c.addHigh : c.addLow
   const baseUsed = Math.min(pre, baseLimit)
   const excess = Math.max(0, pre - baseLimit)

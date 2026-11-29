@@ -81,6 +81,17 @@ footer.site .links{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;font-w
 .ad{margin:20px 0;padding:10px 0;border-top:1px solid #e6ece9;border-bottom:1px solid #e6ece9}
 .ad-label{font-size:10px;font-weight:800;letter-spacing:.1em;color:#9aa8a3;margin:0 0 6px}
 .morebtn{display:block;text-align:center;background:#fff;border:1px solid #d8e3df;border-radius:12px;padding:11px;font-weight:800;font-size:13px;color:#0a6b55;margin:16px 0}
+.calcnav{display:grid;gap:8px;grid-template-columns:1fr;margin-top:10px}
+@media(min-width:560px){.calcnav{grid-template-columns:1fr 1fr}}
+.calcnav a{display:flex;flex-direction:column;justify-content:center;background:#fff;border:1px solid #e6ece9;border-radius:12px;padding:11px 13px;font-weight:800;font-size:13px;color:#0b1220;line-height:1.45}
+.calcnav a span{display:block;font-size:11.5px;font-weight:600;color:#5b6a65;margin-top:2px}
+.calcnav a:hover{border-color:#12b98d;text-decoration:none}
+.sharebox{background:#fff;border:1px solid #e6ece9;border-radius:14px;padding:14px 16px;margin:18px 0}
+.sharebox strong{display:block;font-size:13px;color:#0b1220}
+.sharebox p{margin:4px 0 0;font-size:12px;color:#5b6a65;line-height:1.6}
+.sharebtn{display:inline-block;margin-top:10px;background:#0a6b55;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer}
+.sharebtn:active{transform:translateY(1px)}
+.sharemsg{margin:8px 0 0;font-size:11.5px;font-weight:700;color:#0a6b55;min-height:16px}
 </style>
 <style>
 .calc{background:#fff;border:1px solid #e6ece9;border-radius:16px;padding:16px 18px;margin:18px 0}
@@ -148,6 +159,11 @@ footer.site .links{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;font-w
   85㎡ 이하 또는 기준시가 4억 원 이하이고, 주민등록표 주소와 임대차계약서 주소가 같아야 합니다.</p>
 </form>
 <script>
+(function(){var h=location.hash.replace(/^#/,'');if(!h||h.indexOf('=')<0)return;
+  h.split('&').forEach(function(kv){var p=kv.split('=');if(p.length<2)return;
+    var el=document.getElementById(p[0]);if(!el)return;var v=decodeURIComponent(p.slice(1).join('='));
+    if(el.type==='checkbox'){el.checked=(v==='1'||v==='true');}
+    else if(el.tagName==='SELECT'){el.value=v;}else{el.value=v;}});})();
 function calcWon(v){return Math.round(v).toLocaleString('ko-KR')+'원';}
 function calcNum(id){var el=document.getElementById(id);if(!el)return 0;
   var v=parseInt(String(el.value).replace(/[^0-9]/g,''),10);return isNaN(v)?0:v;}
@@ -200,7 +216,51 @@ calcBind(['mr-salary','mr-rent','mr-months','mr-other'],run);
 </tbody></table>
 <p class="note">공제 대상 월세는 연 1,000만 원까지입니다. 관리비·보증금은 월세액에 포함되지 않으며, 중간에 이사했다면 집마다 실제로 낸 월세를 합산합니다.</p>
 <h2>요건은 소득·세대·주택 세 가지를 함께 본다</h2><ul><li>소득 — 총급여 8,000만 원 이하(종합소득금액 7,000만 원 초과자 제외). 17%는 총급여 5,500만 원 이하이면서 종합소득금액 4,500만 원 이하</li><li>세대 — 12월 31일 현재 무주택 세대의 세대주. 세대주가 주택 관련 공제를 받지 않으면 세대원도 가능</li><li>주택 — 국민주택규모(85㎡, 수도권·도시지역 외 100㎡) 이하 또는 기준시가 4억 원 이하. 주거용 오피스텔·고시원 포함</li><li>거주 — 본인 또는 기본공제 대상자 명의로 임차하고, 임대차계약서 주소와 주민등록표 주소가 같아야(전입신고 필요)</li></ul><h2>표준세액공제와 비교해야 하는 이유</h2><p>특별세액공제·월세 세액공제를 하나도 신청하지 않은 근로자에게는 표준세액공제 13만 원이 자동으로 적용됩니다. 계산된 월세 세액공제가 13만 원보다 적다면, 월세 공제를 신청하는 대신 표준세액공제를 받는 편이 유리합니다. 이 계산기는 두 금액을 함께 보여 줍니다.</p><h2>놓쳤다면 5년 안에 돌려받을 수 있다</h2><p>연말정산 때 서류를 내지 못했더라도 5월 종합소득세 신고 기간에 경정청구하거나, 홈택스 '종합소득세 신고 → 경정청구'에서 신청할 수 있습니다. 주민등록표등본, 임대차계약증서 사본, 계좌이체 영수증 같은 지급 증빙을 준비하세요.</p><p class="note">2026년 8월 세제개편안에는 공제 대상 월세 한도를 1,200만 원으로 올리고 청년에게 17%를 적용하는 안이 담겼지만, 국회 심의 중인 개정안이므로 이 계산기에는 반영하지 않았습니다.</p>
-<section class="card faqbox"><h2>자주 묻는 질문</h2><dl class="dl"><dt>Q. 월세 1,000만 원을 다 돌려받는 건가요?</dt><dd>아닙니다. 1,000만 원은 공제 대상 월세의 상한일 뿐이고, 실제로 돌려받는 금액은 공제 대상 월세에 공제율을 곱한 값입니다. 월세 1,000만 원에 17%를 적용하면 170만 원, 15%면 150만 원이 최대 공제액입니다.</dd><dt>Q. 공제율 17%와 15%는 무엇으로 갈리나요?</dt><dd>본인의 총급여와 종합소득금액으로 갈립니다. 총급여 5,500만 원 이하이면서 종합소득금액이 4,500만 원 이하이면 17%, 총급여 8,000만 원 이하(종합소득금액 7,000만 원 이하)이면 15%입니다. 총급여 8,000만 원을 넘거나 종합소득금액이 7,000만 원을 넘으면 대상이 아닙니다. 배우자 소득은 합산하지 않습니다.</dd><dt>Q. 결정세액이 적으면 어떻게 되나요?</dt><dd>세액공제는 낼 세금에서 빼 주는 제도라, 결정세액이 공제액보다 적으면 남는 금액은 사라집니다. 현금으로 돌려받는 것이 아니므로, 원천징수영수증의 결정세액이 0원이라면 공제를 더 챙겨도 환급은 늘지 않습니다.</dd><dt>Q. 관리비와 보증금도 공제 대상인가요?</dt><dd>아닙니다. 임대인에게 실제로 지급한 월세만 대상이고, 관리비·공과금·임차보증금은 포함되지 않습니다. 계약서에 월세와 관리비가 구분돼 있으면 월세로 적힌 금액만 계산합니다.</dd></dl></section><section class="card"><h2>함께 보면 좋은 자료</h2><ul><li><a href="../guides/monthly-rent-tax-credit.html">월세 세액공제 17%·15% 조건과 최대 170만 원</a></li><li><a href="../guides/year-end-tax-refund.html">연말정산 환급금, 언제·얼마 들어오나</a></li><li><a href="../categories/housing.html">주거 보조금 모음</a></li><li><a href="../categories/finance.html">생활·금융·긴급복지</a></li><li><a href="../index.html#/calculators/monthly-rent">앱에서 같은 계산기 열기</a></li></ul></section><div class="cta"><strong>계산이 끝났다면, 받을 수 있는 공고를 확인하세요</strong><p class="meta" style="color:#c8d3cf">나이·직군·가구 상황·지역을 넣으면 일치율 순으로 정리됩니다. 로그인 없이 이용할 수 있습니다.</p><a href="../index.html#/onboarding">내 조건으로 공고 찾기</a></div>
+<section class="card faqbox"><h2>자주 묻는 질문</h2><dl class="dl"><dt>Q. 월세 1,000만 원을 다 돌려받는 건가요?</dt><dd>아닙니다. 1,000만 원은 공제 대상 월세의 상한일 뿐이고, 실제로 돌려받는 금액은 공제 대상 월세에 공제율을 곱한 값입니다. 월세 1,000만 원에 17%를 적용하면 170만 원, 15%면 150만 원이 최대 공제액입니다.</dd><dt>Q. 공제율 17%와 15%는 무엇으로 갈리나요?</dt><dd>본인의 총급여와 종합소득금액으로 갈립니다. 총급여 5,500만 원 이하이면서 종합소득금액이 4,500만 원 이하이면 17%, 총급여 8,000만 원 이하(종합소득금액 7,000만 원 이하)이면 15%입니다. 총급여 8,000만 원을 넘거나 종합소득금액이 7,000만 원을 넘으면 대상이 아닙니다. 배우자 소득은 합산하지 않습니다.</dd><dt>Q. 결정세액이 적으면 어떻게 되나요?</dt><dd>세액공제는 낼 세금에서 빼 주는 제도라, 결정세액이 공제액보다 적으면 남는 금액은 사라집니다. 현금으로 돌려받는 것이 아니므로, 원천징수영수증의 결정세액이 0원이라면 공제를 더 챙겨도 환급은 늘지 않습니다.</dd><dt>Q. 관리비와 보증금도 공제 대상인가요?</dt><dd>아닙니다. 임대인에게 실제로 지급한 월세만 대상이고, 관리비·공과금·임차보증금은 포함되지 않습니다. 계약서에 월세와 관리비가 구분돼 있으면 월세로 적힌 금액만 계산합니다.</dd></dl></section><section class="card"><h2>함께 보면 좋은 자료</h2><ul><li><a href="../guides/monthly-rent-tax-credit.html">월세 세액공제 17%·15% 조건과 최대 170만 원</a></li><li><a href="../guides/year-end-tax-refund.html">연말정산 환급금, 언제·얼마 들어오나</a></li><li><a href="../categories/housing.html">주거 보조금 모음</a></li><li><a href="../categories/finance.html">생활·금융·긴급복지</a></li><li><a href="../index.html#/calculators/monthly-rent">앱에서 같은 계산기 열기</a></li></ul></section><div class="cta"><strong>계산이 끝났다면, 받을 수 있는 공고를 확인하세요</strong><p class="meta" style="color:#c8d3cf">나이·직군·가구 상황·지역을 넣으면 일치율 순으로 정리됩니다. 로그인 없이 이용할 수 있습니다.</p><a href="../index.html#/onboarding">내 조건으로 공고 찾기</a></div><section class="card"><h2>다른 인기 계산기 바로가기</h2><div class="calcnav"><a href="../calculators/year-end-tax.html">연말정산 절세 시뮬레이터<span>예상 결정세액·환급액</span></a><a href="../calculators/eitc.html">근로·자녀장려금 계산기<span>가구 유형·소득·재산으로 예상액</span></a><a href="../calculators/unemployment-benefit.html">실업급여 계산기<span>1일 급여와 수급일수</span></a><a href="../calculators/median-income.html">기준중위소득 판정<span>급여별 기준선 통과 여부</span></a></div></section><div class="sharebox"><strong>이 계산 결과 그대로 보내기</strong><p>지금 입력한 값과 결과가 담긴 링크로 공유됩니다. 받은 사람은 같은 숫자로 바로 이어서 계산할 수 있습니다.</p><button type="button" class="sharebtn" data-share="1" data-share-mode="calc" data-share-text="월세 세액공제 계산기 — 내 월세로 연말정산 공제액 계산 · 보조금 레이더">결과 링크 공유하기</button><p class="sharemsg" aria-live="polite"></p></div><script>
+(function(){
+  function nearMsg(el,t){var b=el.closest?el.closest('.sharebox'):null;var m=b&&b.querySelector('.sharemsg');if(m)m.textContent=t;}
+  function copyText(t){
+    if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(t);}
+    return new Promise(function(res,rej){
+      var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');
+      a.style.position='absolute';a.style.left='-9999px';document.body.appendChild(a);a.select();
+      try{document.execCommand('copy')?res():rej(new Error('copy-failed'));}catch(e){rej(e);}
+      document.body.removeChild(a);
+    });
+  }
+  function calcState(){
+    var parts=[];var els=document.querySelectorAll('form.calc [id]');
+    for(var i=0;i<els.length;i++){var el=els[i];if(!el.id)continue;
+      if(el.type==='checkbox'){if(el.checked)parts.push(el.id+'=1');}
+      else if(el.value!==''&&el.value!=null){parts.push(el.id+'='+encodeURIComponent(el.value));}}
+    return parts.join('&');
+  }
+  function run(btn){
+    var url=location.href.split('#')[0];
+    var text=btn.getAttribute('data-share-text')||document.title;
+    if(btn.getAttribute('data-share-mode')==='calc'){
+      var st=calcState();if(st)url=url+'#'+st;
+      var big=document.querySelector('.out .big');
+      if(big&&big.textContent.trim())text=text+' — '+big.textContent.trim();
+    }
+    var full=text+'\n'+url;
+    if(navigator.share){
+      navigator.share({title:document.title,text:text,url:url}).then(function(){
+        nearMsg(btn,'공유 창을 열었습니다.');
+      }).catch(function(e){
+        if(e&&e.name==='AbortError'){nearMsg(btn,'공유를 취소했습니다.');return;}
+        copyText(full).then(function(){nearMsg(btn,'링크를 복사했습니다. 카톡에 붙여넣으세요.');})
+          .catch(function(){nearMsg(btn,'복사가 막혔습니다. 주소창의 링크를 복사해 주세요.');});
+      });
+      return;
+    }
+    copyText(full).then(function(){nearMsg(btn,'링크를 복사했습니다. 카톡에 붙여넣으세요.');})
+      .catch(function(){nearMsg(btn,'복사가 막혔습니다. 주소창의 링크를 복사해 주세요.');});
+  }
+  var btns=document.querySelectorAll('[data-share]');
+  for(var i=0;i<btns.length;i++){(function(btn){btn.addEventListener('click',function(){run(btn);});})(btns[i]);}
+})();
+</script>
 </div></main>
 <footer class="site"><div class="wrap">
 <div class="links"><a href="../index.html">홈</a><a href="../calculators/">모의계산기</a><a href="../guides/">가이드</a><a href="../categories/">분야·대상별 보조금</a><a href="../about.html">서비스 소개</a><a href="../privacy.html">개인정보처리방침</a><a href="../terms.html">이용약관</a></div>

@@ -54,7 +54,12 @@ DISCLAIMER = (
     "복지로·고용24·국세청 홈택스 심사에 따릅니다."
 )
 
-SHARED_JS = """function calcWon(v){return Math.round(v).toLocaleString('ko-KR')+'원';}
+SHARED_JS = """(function(){var h=location.hash.replace(/^#/,'');if(!h||h.indexOf('=')<0)return;
+  h.split('&').forEach(function(kv){var p=kv.split('=');if(p.length<2)return;
+    var el=document.getElementById(p[0]);if(!el)return;var v=decodeURIComponent(p.slice(1).join('='));
+    if(el.type==='checkbox'){el.checked=(v==='1'||v==='true');}
+    else if(el.tagName==='SELECT'){el.value=v;}else{el.value=v;}});})();
+function calcWon(v){return Math.round(v).toLocaleString('ko-KR')+'원';}
 function calcNum(id){var el=document.getElementById(id);if(!el)return 0;
   var v=parseInt(String(el.value).replace(/[^0-9]/g,''),10);return isNaN(v)?0:v;}
 function calcBind(ids,fn){ids.forEach(function(id){var el=document.getElementById(id);if(!el)return;
@@ -229,7 +234,7 @@ YEAR_END_JS = """
 // 2026년 귀속(2027년 1~2월 연말정산) 기준 — src/lib/calculators.ts 와 같은 값·같은 계산 순서.
 var Y={earnedCap:20000000,personal:1500000,standard:130000,local:0.1,insRate:0.094,
   card:{thr:0.25,credit:0.15,check:0.30,market:0.40,transit:0.40,baseLow:3000000,baseHigh:2500000,
-        childUnit:500000,addLow:3000000,addHigh:2000000,high:70000000},
+        childUnit:500000,childUnitHigh:250000,addLow:3000000,addHigh:2000000,high:70000000},
   pension:{savingsLimit:6000000,totalLimit:9000000,rateLow:0.165,rateHigh:0.132,salaryCap:55000000},
   medical:{thr:0.03,rate:0.15,limit:7000000}};
 var BR=[[14000000,0.06,0],[50000000,0.15,1260000],[88000000,0.24,5760000],[150000000,0.35,15440000],
@@ -276,7 +281,8 @@ function cardCalc(g,kids,s,c,m,t){
   }
   var pre=Math.max(0,Math.round(raw-minus));
   var high=g>Y.card.high;
-  var baseLimit=(high?Y.card.baseHigh:Y.card.baseLow)+(kids>=2?Y.card.childUnit*2:(kids===1?Y.card.childUnit:0));
+  var childUnit=high?Y.card.childUnitHigh:Y.card.childUnit;
+  var baseLimit=(high?Y.card.baseHigh:Y.card.baseLow)+(kids>=2?childUnit*2:(kids===1?childUnit:0));
   var addLimit=high?Y.card.addHigh:Y.card.addLow;
   var baseUsed=Math.min(pre,baseLimit),excess=Math.max(0,pre-baseLimit);
   var pref=Math.round(m*Y.card.market+t*Y.card.transit);
@@ -577,7 +583,7 @@ CARD_TABLE = """
 <table><caption>2026년 사용분 신용카드 등 소득공제 (조세특례제한법 제126조의2)</caption>
 <thead><tr><th>구분</th><th>공제율</th><th>한도</th></tr></thead>
 <tbody>
-<tr><td>신용카드</td><td>15%</td><td rowspan="2">기본 한도 — 총급여 7,000만 원 이하 300만 원, 7,000만 원 초과 250만 원 (자녀 등 1명 +50만·2명 이상 +100만 원)</td></tr>
+<tr><td>신용카드</td><td>15%</td><td rowspan="2">기본 한도 — 총급여 7,000만 원 이하 300만 원, 7,000만 원 초과 250만 원<br />자녀 등 부양가족 가산 — 7,000만 원 이하 1명 50만·2명 이상 100만 원 / 7,000만 원 초과 1명 25만·2명 이상 50만 원</td></tr>
 <tr><td>체크카드·현금영수증</td><td>30%</td></tr>
 <tr><td>전통시장</td><td>40%</td><td rowspan="2">추가 한도 — 7,000만 원 이하 300만 원, 7,000만 원 초과 200만 원</td></tr>
 <tr><td>대중교통</td><td>40%</td></tr>
@@ -1135,7 +1141,7 @@ def hub_body() -> str:
         "<li>구직급여 — 상한 1일 68,100원 · 하한 최저임금 10,320원의 80%(8시간 기준 66,048원)</li>"
         "<li>근로장려금 — 최대 단독 165만 · 홑벌이 285만 · 맞벌이 330만 원(2025년 귀속)</li>"
         "<li>월세 세액공제 — 한도 연 1,000만 원 · 17%(총급여 5,500만 원 이하) 또는 15%</li>"
-        "<li>연말정산 — 연금계좌 900만 원·16.5%·13.2%, 카드 소득공제 신용 15%·체크 30%·전통시장·대중교통 40%, 연봉 25% 문턱</li>"
+        "<li>연말정산 — 연금계좌 900만 원·16.5%·13.2%, 카드 소득공제 신용 15%·체크 30%·전통시장·대중교통 40%, 총급여 25% 문턱</li>"
         "</ul>"
         "<h2>계산기별로 알 수 있는 것</h2>"
         "<table><caption>다섯 계산기의 입력과 결과</caption>"
