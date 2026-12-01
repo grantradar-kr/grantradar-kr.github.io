@@ -436,7 +436,10 @@ def guide_page(guide: dict) -> str:
             }
         )
     body = "\n".join(parts)
-    return page(f"{guide['title']} | {BRAND}", guide["summary"], body, "../", extra, canonical=url)
+    # 검색결과 클릭률(CTR)용 제목·설명은 본문 h1·요약과 따로 둘 수 있다.
+    seo_title = str(guide.get("seoTitle") or "").strip() or f"{guide['title']} | {BRAND}"
+    seo_desc = str(guide.get("seoDescription") or "").strip() or guide["summary"]
+    return page(seo_title, seo_desc, body, "../", extra, canonical=url)
 
 
 def guide_index_page(guides: list[dict], updated: str) -> str:
