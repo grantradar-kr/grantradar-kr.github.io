@@ -1,17 +1,17 @@
 {
  "app": "보조금 레이더",
  "app_en": "GrantRadar KR",
- "generated_at": "2026-12-02T20:25:09+09:00",
- "started_at": "2026-12-02T20:07:54+09:00",
- "today": "2026-12-02",
- "total": 16972,
- "raw_total": 20683,
- "expired_filtered": 2182,
+ "generated_at": "2026-12-03T07:47:51+09:00",
+ "started_at": "2026-12-03T07:35:47+09:00",
+ "today": "2026-12-03",
+ "total": 16977,
+ "raw_total": 20689,
+ "expired_filtered": 2189,
  "by_source": {
-  "kstartup": 43,
   "bizinfo": 120,
+  "kstartup": 43,
   "youthcenter": 2273,
-  "gov24": 10207,
+  "gov24": 10212,
   "bokjiro": 4329
  },
  "source_labels": {
@@ -23,16 +23,16 @@
  },
  "distributions": {
   "life_stages": {
-   "youth": 3962,
-   "infant": 3572,
+   "youth": 3963,
+   "infant": 3574,
    "student": 3357,
    "senior": 2797,
    "middle": 930
   },
   "jobs": {
    "student": 2156,
-   "jobseeker": 1903,
-   "self_employed": 1453,
+   "jobseeker": 1904,
+   "self_employed": 1454,
    "employee": 1009,
    "pre_founder": 815,
    "artist": 738,
@@ -40,48 +40,48 @@
   },
   "households": {
    "low_income": 3885,
-   "married": 3466,
+   "married": 3470,
    "disabled": 3306,
-   "single": 2485,
-   "pregnant": 1801,
+   "single": 2486,
+   "pregnant": 1803,
    "single_parent": 1225,
-   "multi_child": 940,
+   "multi_child": 941,
    "homeless": 659
   },
   "domains": {
-   "finance": 9228,
+   "finance": 9235,
    "education": 3920,
-   "medical": 3741,
-   "employment": 3002,
-   "childcare": 2801,
+   "medical": 3740,
+   "employment": 3003,
+   "childcare": 2803,
    "senior_welfare": 2524,
    "business": 2077,
-   "housing": 1613
+   "housing": 1615
   },
   "regions": {
-   "전국": 3135,
-   "경기": 1838,
-   "전남": 1727,
+   "전국": 3133,
+   "경기": 1842,
+   "전남": 1728,
    "서울": 1314,
-   "충남": 1147,
+   "충남": 1151,
    "경북": 1144,
    "경남": 1136,
    "전북": 1053,
    "강원": 840,
    "충북": 831,
    "인천": 648,
-   "부산": 628,
+   "부산": 627,
    "울산": 439,
-   "대구": 398,
+   "대구": 397,
    "제주": 358,
    "대전": 203,
    "세종": 171,
-   "광주": 148
+   "광주": 150
   }
  },
  "counts": {
-  "urgent7": 61,
-  "always": 16406,
+  "urgent7": 76,
+  "always": 16411,
   "with_apply_url": 1957
  },
  "sources": [
@@ -90,38 +90,38 @@
    "ok": true,
    "count": 3997,
    "cached": false,
-   "elapsed_sec": 46.87
+   "elapsed_sec": 33.21
   },
   {
    "source": "bokjiro",
    "ok": true,
    "count": 5628,
    "cached": false,
-   "elapsed_sec": 854.52
+   "elapsed_sec": 593.7
   },
   {
    "source": "bizinfo",
    "ok": true,
    "count": 120,
    "cached": false,
-   "elapsed_sec": 33.87
+   "elapsed_sec": 23.04
   },
   {
    "source": "kstartup",
    "ok": true,
    "count": 45,
    "cached": false,
-   "elapsed_sec": 5.77
+   "elapsed_sec": 5.22
   },
   {
    "source": "gov24",
    "ok": true,
-   "count": 10893,
+   "count": 10899,
    "cached": false,
-   "elapsed_sec": 92.86
+   "elapsed_sec": 67.81
   }
  ],
- "elapsed_sec": 1034.94,
- "data_bytes": 13469003,
+ "elapsed_sec": 723.91,
+ "data_bytes": 13473875,
  "license": "공공데이터포털·온통청년·복지로·기업마당·K-Startup 공개 데이터 기반 (민간 정보 매칭 서비스)"
 }
