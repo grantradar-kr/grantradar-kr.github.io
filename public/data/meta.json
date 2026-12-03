@@ -4,7 +4,7 @@
  "generated_at": "2026-12-03T07:47:51+09:00",
  "started_at": "2026-12-03T07:35:47+09:00",
  "today": "2026-12-03",
- "total": 16977,
+ "total": 16945,
  "raw_total": 20689,
  "expired_filtered": 2189,
  "by_source": {
@@ -80,9 +80,15 @@
   }
  },
  "counts": {
-  "urgent7": 76,
-  "always": 16411,
-  "with_apply_url": 1957
+  "urgent7": 77,
+  "always": 14406,
+  "with_apply_url": 1957,
+  "with_deadline": 571,
+  "status": {
+   "open": 571,
+   "unknown": 1968,
+   "always": 14406
+  }
  },
  "sources": [
   {
@@ -122,6 +128,8 @@
   }
  ],
  "elapsed_sec": 723.91,
- "data_bytes": 13473875,
- "license": "공공데이터포털·온통청년·복지로·기업마당·K-Startup 공개 데이터 기반 (민간 정보 매칭 서비스)"
+ "data_bytes": 13738085,
+ "license": "공공데이터포털·온통청년·복지로·기업마당·K-Startup 공개 데이터 기반 (민간 정보 매칭 서비스)",
+ "curated_at": "2026-12-03T09:41:43+09:00",
+ "closed_filtered": 32
 }

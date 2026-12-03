@@ -7,6 +7,10 @@ dist-ssr/
 .env.*
 !.env.example
 
+# 빌드 시 생성되는 앱용 경량 인덱스·상세 샤드 (build_content.py 가 prebuild 에서 만든다)
+public/data/index.json
+public/data/detail/
+
 # 파이프라인 캐시
 pipeline/.cache/
 __pycache__/

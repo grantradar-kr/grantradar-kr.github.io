@@ -13,7 +13,7 @@ import PolicyDetailModal from './components/PolicyDetailModal'
 import OnboardingModal from './components/OnboardingModal'
 import AuthModal from './components/AuthModal'
 import LegalModal, { type LegalKind } from './components/LegalModal'
-import { loadMeta, loadPolicies, relativeUpdated } from './lib/data'
+import { loadMeta, loadPolicies, loadPolicyDetail, relativeUpdated } from './lib/data'
 import { DEFAULT_PROFILE, judge, scorePolicies } from './lib/matcher'
 import {
   clearLocalData,
@@ -77,6 +77,7 @@ export default function App() {
 
   const [route, setRoute] = useState<Route>(() => parseHash().route)
   const [detailId, setDetailId] = useState<string | null>(() => parseHash().policyId)
+  const [detailExtra, setDetailExtra] = useState<Partial<Policy> | null>(null)
   const [guideSlug, setGuideSlug] = useState<string | null>(() => parseHash().guideSlug)
   const [calcKey, setCalcKey] = useState<CalcKey | null>(() => parseHash().calcKey)
 
@@ -195,7 +196,15 @@ export default function App() {
   const scored = useMemo(() => (policies.length ? scorePolicies(policies, profile) : []), [policies, profile])
   const policiesById = useMemo(() => new Map(policies.map((policy) => [policy.id, policy])), [policies])
   const savedIds = useMemo(() => new Set(saved.map((entry) => entry.id)), [saved])
-  const detailPolicy = detailId ? (policiesById.get(detailId) ?? null) : null
+  const baseDetail = detailId ? (policiesById.get(detailId) ?? null) : null
+  const mergedDetail = detailExtra && baseDetail && detailExtra.id === baseDetail.id ? detailExtra : null
+  const detailPolicy: Policy | null = baseDetail
+    ? {
+        ...baseDetail,
+        support: mergedDetail?.support ?? baseDetail.support,
+        documents: mergedDetail?.documents ?? baseDetail.documents,
+      }
+    : null
   const detailJudgement = detailPolicy ? judge(detailPolicy, profile) : null
   const detailSaved = detailId ? saved.find((entry) => entry.id === detailId) : undefined
 
@@ -239,6 +248,21 @@ export default function App() {
     setDetailId(id)
     window.location.hash = `#/policy/${encodeURIComponent(id)}`
   }
+
+  useEffect(() => {
+    setDetailExtra(null)
+    if (!detailId) return
+    const id = detailId
+    const policy = policiesById.get(id)
+    if (!policy) return
+    let alive = true
+    void loadPolicyDetail(policy).then((extra) => {
+      if (alive && extra) setDetailExtra({ id, support: extra.support, documents: extra.documents })
+    })
+    return () => {
+      alive = false
+    }
+  }, [detailId, policiesById])
 
   const closePolicy = () => {
     setDetailId(null)
@@ -418,7 +442,7 @@ export default function App() {
             최종 자격·신청은 공식 사이트에서 확인하세요.
           </p>
           <div className="mt-2 flex flex-wrap gap-3">
-            <a href="#/about" className="font-semibold hover:text-brand-700">
+            <a href="./about.html" className="font-semibold hover:text-brand-700">
               서비스 소개
             </a>
             <a href="#/guides" className="font-semibold hover:text-brand-700">
@@ -427,12 +451,18 @@ export default function App() {
             <a href="#/calculators" className="font-semibold hover:text-brand-700">
               계산기
             </a>
-            <button type="button" onClick={() => setLegal('privacy')} className="font-semibold hover:text-brand-700">
+            <a href="./privacy.html" className="font-semibold hover:text-brand-700">
               개인정보처리방침
-            </button>
-            <button type="button" onClick={() => setLegal('terms')} className="font-semibold hover:text-brand-700">
+            </a>
+            <a href="./terms.html" className="font-semibold hover:text-brand-700">
               이용약관
-            </button>
+            </a>
+            <a href="./contact.html" className="font-semibold hover:text-brand-700">
+              문의·제보
+            </a>
+            <a href="./p/" className="font-semibold hover:text-brand-700">
+              공고별 정리
+            </a>
             <a href="#/browse" className="font-semibold hover:text-brand-700">
               분야별 전체 보기
             </a>

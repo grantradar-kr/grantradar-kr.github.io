@@ -255,8 +255,8 @@ def check_content() -> None:
         return
     data = json.loads(guides_path.read_text(encoding="utf-8"))
     guides = data.get("guides", [])
-    if len(guides) < 18:
-        fail(f"가이드가 {len(guides)}편뿐입니다 (최소 18편 필요)")
+    if len(guides) < 40:
+        fail(f"가이드가 {len(guides)}편뿐입니다 (최소 40편 필요)")
     slugs = set()
     for guide in guides:
         slug = guide.get("slug", "")
@@ -307,6 +307,10 @@ def check_content() -> None:
 
 CALCULATOR_SLUGS = ["year-end-tax", "median-income", "unemployment-benefit", "eitc", "monthly-rent"]
 DISCLAIMER_MARK = "본 계산 결과는 2026년 고시 기준 참고용 모의계산"
+
+DOMAIN_PAGE_NAMES = {
+    "housing", "finance", "employment", "business", "childcare", "education", "medical", "senior_welfare",
+}
 
 HUB_SLUGS = [
     "housing", "finance", "employment", "business", "childcare", "education", "medical", "senior-welfare",
@@ -400,8 +404,8 @@ def check_sitemap_rss() -> None:
                 if f"{SITE}/calculators/{slug}.html" not in locs:
                     fail(f"sitemap.xml 에 계산기 URL 없음: {slug}")
             guide_locs = [loc for loc in locs if "/guides/" in loc]
-            if len(guide_locs) < 18:
-                fail(f"sitemap.xml 가이드 URL 이 {len(guide_locs)}개뿐입니다 (최소 18개)")
+            if len(guide_locs) < 40:
+                fail(f"sitemap.xml 가이드 URL 이 {len(guide_locs)}개뿐입니다 (최소 40개)")
             notes.append(f"sitemap.xml OK — URL {len(locs)}개")
         except Exception as exc:  # noqa: BLE001
             fail(f"sitemap.xml 파싱 실패: {exc}")
@@ -432,6 +436,77 @@ def check_robots() -> None:
     if "Sitemap:" not in text:
         fail("robots.txt 에 Sitemap 표시가 없습니다")
     notes.append("robots.txt OK (Yeti·Googlebot·Mediapartners-Google)")
+
+
+def check_policy_pages() -> None:
+    """공고 정리 /p/*.html 이 충분히 생성되고, 허브·사이트맵과 연결됐는지 확인한다."""
+    pdir = PUBLIC / "p"
+    if not pdir.exists():
+        fail("public/p 없음 — build_content.py 를 실행하세요")
+        return
+    pages = [f for f in pdir.glob("*.html") if f.name != "index.html" and f.name not in DOMAIN_PAGE_NAMES]
+    if len(pages) < 500:
+        fail(f"공고 정리 페이지가 {len(pages)}개뿐입니다 (최소 500개 필요)")
+    thin = [f.name for f in pages[:400] if f.stat().st_size < 6000]
+    if thin:
+        fail(f"공고 정리 페이지가 너무 작습니다: {thin[:5]}")
+    sample = pages[:5] + pages[-5:]
+    missing = []
+    for page in sample:
+        body = page.read_text(encoding="utf-8")
+        for must in ("application/ld+json", "BreadcrumbList", "신청 절차", "출처와 확인일", "grantradar-kr.github.io/p/"):
+            if must not in body:
+                missing.append(f"{page.name}:{must}")
+    if missing:
+        fail(f"공고 정리 페이지 구조 누락: {missing[:5]}")
+    index = pdir / "index.html"
+    if not index.exists() or index.stat().st_size < 20000:
+        fail("public/p/index.html 이 없거나 너무 작습니다")
+    else:
+        body = index.read_text(encoding="utf-8")
+        if "./finance.html" not in body:
+            fail("public/p/index.html 에 분야별 정리 링크가 없습니다")
+    for name in ("about.html", "contact.html", "privacy.html", "terms.html", "404.html", "sitemap.xml", "rss.xml"):
+        if not (PUBLIC / name).exists():
+            fail(f"정적 페이지 없음: public/{name}")
+    contact = PUBLIC / "contact.html"
+    if contact.exists():
+        body = contact.read_text(encoding="utf-8")
+        for must in ("eldbs9180@gmail.com", "문의", "정정"):
+            if must not in body:
+                fail(f"contact.html 에 '{must}' 안내가 없습니다")
+    sitemap = (PUBLIC / "sitemap.xml").read_text(encoding="utf-8") if (PUBLIC / "sitemap.xml").exists() else ""
+    if f"{SITE}/p/" not in sitemap:
+        fail("sitemap.xml 에 공고 정리(/p/) 가 없습니다")
+    if f"{SITE}/contact.html" not in sitemap:
+        fail("sitemap.xml 에 contact.html 이 없습니다")
+    notes.append(f"공고 정리 페이지 검사 완료 — {len(pages)}개")
+
+
+def check_internal_links() -> None:
+    """생성된 정적 HTML 의 상대 링크가 실제 파일로 이어지는지 표본 검사한다."""
+    import urllib.parse
+
+    broken: list[str] = []
+    targets = [PUBLIC / "p" / "index.html", PUBLIC / "contact.html", PUBLIC / "categories" / "housing.html", PUBLIC / "index.html"]
+    targets += sorted((PUBLIC / "p").glob("*.html"))[:3]
+    for page in targets:
+        if not page.exists():
+            continue
+        body = page.read_text(encoding="utf-8")
+        for href in re.findall(r'href="([^"#]+)"', body):
+            if href.startswith(("http", "mailto:", "tel:", "//", "data:")):
+                continue
+            clean = urllib.parse.unquote(href.split("?")[0])
+            if not clean or clean.startswith("#"):
+                continue
+            target = (page.parent / clean).resolve()
+            if not target.exists() and not str(target).endswith(".html"):
+                broken.append(f"{page.relative_to(PUBLIC)} → {href}")
+    if broken:
+        fail(f"깨진 상대 링크 {len(broken)}건: {broken[:5]}")
+    else:
+        notes.append("정적 페이지 상대 링크 검사 완료")
 
 
 def check_onboarding_links() -> None:
@@ -465,6 +540,8 @@ def main() -> int:
     check_assets()
     check_data()
     check_content()
+    check_policy_pages()
+    check_internal_links()
     check_onboarding_links()
 
     for line in notes:

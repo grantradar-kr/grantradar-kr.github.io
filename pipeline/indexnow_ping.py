@@ -79,8 +79,15 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--urls", nargs="*", default=None)
+    parser.add_argument("--from-sitemap", action="store_true", help="public/sitemap.xml 의 URL 전체를 전송")
     args = parser.parse_args()
     urls = args.urls or CORE_URLS
+    if args.from_sitemap:
+        import re
+        from pathlib import Path
+
+        sitemap = Path(__file__).resolve().parent.parent / "public" / "sitemap.xml"
+        urls = re.findall(r"<loc>([^<]+)</loc>", sitemap.read_text(encoding="utf-8"))
     return ping(urls, f"{SITE}/{KEY}.txt", args.dry_run)
 
 

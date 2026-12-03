@@ -18,6 +18,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import os
@@ -116,6 +117,11 @@ footer.site .links{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;font-w
 .pi .links{margin:8px 0 0;font-size:11.5px;font-weight:800}
 .pi .links a{color:#0a6b55}
 .dday{display:inline-block;background:#fdecec;color:#b3261e;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:800;margin-left:4px}
+.st{display:inline-block;border-radius:6px;padding:1px 7px;font-size:10.5px;font-weight:800;margin-left:2px}
+.st-open{background:#e6f6ef;color:#0a6b55}
+.st-always{background:#eef2fb;color:#28407c}
+.st-unknown{background:#f4f1e6;color:#6b5b1e}
+.st-closed{background:#f2f2f2;color:#6b6b6b}
 .hubnav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
 .hubnav a{background:#fff;border:1px solid #e6ece9;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;color:#33413c}
 .hubnav a.on{background:#0a6b55;color:#fff;border-color:#0a6b55}
@@ -938,19 +944,213 @@ def hub_items(hub: dict, policies: list[dict]) -> list[dict]:
     return sorted([p for p in policies if matches(p, hub)], key=sort_key)
 
 
-def schedule_text(policy: dict) -> str:
+STATUS_LABELS = {
+    "open": "접수 중",
+    "always": "상시 서비스",
+    "unknown": "마감일 미상·기관 확인",
+    "closed": "접수 종료",
+}
+
+STATUS_CLASS = {
+    "open": "st-open",
+    "always": "st-always",
+    "unknown": "st-unknown",
+    "closed": "st-closed",
+}
+
+DOMAIN_LABEL = {
+    "housing": "주거",
+    "finance": "생활·금융",
+    "employment": "취업·일자리",
+    "business": "창업·소상공인",
+    "childcare": "출산·보육",
+    "education": "교육",
+    "medical": "의료·건강",
+    "senior_welfare": "노후·복지",
+}
+LIFE_LABEL = {
+    "infant": "영유아",
+    "student": "학생",
+    "youth": "청년",
+    "middle": "중장년",
+    "senior": "노년",
+}
+JOB_LABEL = {
+    "student": "학생·대학생",
+    "employee": "직장인",
+    "jobseeker": "구직자",
+    "self_employed": "자영업자",
+    "freelancer": "프리랜서",
+    "artist": "예술인",
+    "pre_founder": "예비창업자",
+}
+HOUSE_LABEL = {
+    "single": "1인가구",
+    "married": "기혼·부부가구",
+    "single_parent": "한부모",
+    "multi_child": "다자녀",
+    "homeless": "무주택",
+    "pregnant": "임신·출산",
+    "disabled": "장애인",
+    "low_income": "저소득",
+}
+GENDER_LABEL = {"female": "여성", "male": "남성", "all": "성별 무관"}
+
+# 분야 키 → 카테고리 허브 slug
+DOMAIN_SLUG = {
+    "housing": "housing",
+    "finance": "finance",
+    "employment": "employment",
+    "business": "business",
+    "childcare": "childcare",
+    "education": "education",
+    "medical": "medical",
+    "senior_welfare": "senior-welfare",
+}
+
+# main() 에서 데이터 기준일로 채운다.
+DATA_UPDATED = ""
+
+SOURCE_APPLY_HINT = {
+    "youthcenter": "온통청년에서 조건을 확인한 뒤, 공고에 적힌 지자체·수행기관 신청 페이지로 접수합니다.",
+    "bokjiro": "복지로 또는 주민센터에서 신청합니다. 복지로 온라인 신청이 막혀 있으면 거주지 읍·면·동 주민센터를 찾아가면 됩니다.",
+    "bizinfo": "기업마당 공고의 접수처(수행기관 누리집·이메일)로 직접 신청합니다. 마감 직전에는 접수처 서버가 느려질 수 있어 하루 전 접수를 권합니다.",
+    "kstartup": "K-Startup 온라인 접수로 지원합니다. 창업지원사업은 신청서·사업계획서 분량 기준이 따로 있으니 공고문 첨부파일을 먼저 내려받으세요.",
+    "gov24": "정부24 또는 담당 부서 창구에서 신청합니다. 서비스마다 온라인 신청 가능 여부가 다르니 정부24 서비스 상세의 '신청방법'을 확인하세요.",
+}
+
+DOMAIN_ADVICE = {
+    "housing": {
+        "check": [
+            "무주택 세대주 요건이 붙는 경우가 많습니다. 세대 분리 상태와 전입일을 주민등록등본으로 먼저 확인하세요.",
+            "임대차계약서의 임대인·임차인 이름, 주소, 계약기간이 공고문 요건과 일치해야 합니다. 계약서에 서명하기 전에 지원 가능 여부를 확인하는 편이 안전합니다.",
+            "보증금·월세 지원은 실제 납부 내역(계좌이체 내역)을 증빙으로 요구합니다. 현금으로 낸 월세는 인정되지 않는 경우가 있습니다.",
+        ],
+        "mistake": [
+            "전입신고를 지원 신청 후에 해서 거주기간 요건을 채우지 못하는 경우",
+            "주택 소유 이력(분양권·오피스텔 포함)이 있어 무주택 요건에서 탈락하는 경우",
+        ],
+    },
+    "finance": {
+        "check": [
+            "생계·의료·주거·교육 급여는 모두 소득인정액(소득+재산의 월 환산액)으로 판정합니다. 통장 소득만 보면 대상 여부를 잘못 판단합니다.",
+            "이미 받고 있는 다른 지원금이 있으면 신고해야 합니다. 숨기고 받으면 환수 대상이 되고, 이후 신청에서 불이익이 생깁니다.",
+            "금융 지원은 대부분 본인 명의 계좌로만 입금됩니다. 대리 신청 시 위임장과 신분증이 추가로 필요합니다.",
+        ],
+        "mistake": [
+            "부양의무자(부모·자녀) 소득을 확인하지 않아 자격 판정이 달라지는 경우",
+            "신청 후 이사·취업 등 변동을 신고하지 않아 과오 지급이 되는 경우",
+        ],
+    },
+    "employment": {
+        "check": [
+            "재직 중인지, 구직 중인지에 따라 신청할 수 있는 사업이 갈립니다. 4대보험 가입 이력으로 재직 상태를 확인합니다.",
+            "고용보험 피보험자격 이력과 이직일이 기준이 됩니다. 이직확인서 발급 여부를 회사에 먼저 요청하세요.",
+            "훈련·자격 지원은 훈련기관이 지정되어 있어야 인정됩니다. 임의로 결제한 학원비는 환급되지 않습니다.",
+        ],
+        "mistake": [
+            "수급 중 취업 사실을 신고하지 않아 부정수급으로 처리되는 경우",
+            "사업 참여 중 다른 취업지원 사업에 동시 신청해 중복으로 탈락하는 경우",
+        ],
+    },
+    "business": {
+        "check": [
+            "사업자등록증의 업종코드와 공고문의 지원 업종이 맞아야 합니다. 업종이 다르면 신청 자체가 반려됩니다.",
+            "매출액·상시근로자 수 기준은 직전 결산연도 기준입니다. 부가세 신고서와 원천세 신고서로 증빙합니다.",
+            "융자(대출)와 보조금(무상)을 구분하세요. 정책자금은 상환해야 하므로 이자·상환 일정을 먼저 계산해야 합니다.",
+        ],
+        "mistake": [
+            "휴·폐업 상태에서 신청해 요건 미달로 반려되는 경우",
+            "사업장 주소와 공고 지역이 달라 지원 대상에서 빠지는 경우",
+        ],
+    },
+    "childcare": {
+        "check": [
+            "아동 기준일(출생일·주민등록상 전입일)이 공고마다 다릅니다. 신청일이 아니라 출생신고일 기준인 경우가 많습니다.",
+            "부모 모두 신청 가능한 지원은 한쪽만 받을 수 있게 설계된 경우가 있습니다. 배우자와 중복 신청 여부를 먼저 확인하세요.",
+            "어린이집 재원 여부에 따라 현금 지원과 보육료 지원이 갈립니다. 가정양육과 시설보육 중 어느 쪽인지 확인하세요.",
+        ],
+        "mistake": [
+            "출생신고 전에 신청해 대상자 확인이 지연되는 경우",
+            "주민등록상 세대 분리로 가구원 수 판정이 달라지는 경우",
+        ],
+    },
+    "education": {
+        "check": [
+            "재학 상태와 학적(휴학·졸업 유예)이 기준입니다. 학자금 지원은 학기 단위로 끊기는 경우가 많습니다.",
+            "소득분위는 매 학기 한국장학재단에 제출한 가구원 정보로 산정됩니다. 가구원 변동이 있으면 즉시 수정해야 합니다.",
+            "등록금 지원과 생활비 지원은 별개 사업입니다. 각각 신청해야 하고 마감일도 다릅니다.",
+        ],
+        "mistake": [
+            "학자금 대출 이자를 지원받은 뒤 중복 지원으로 반납하는 경우",
+            "성적 기준(이수학점)을 확인하지 않아 수혜가 취소되는 경우",
+        ],
+    },
+    "medical": {
+        "check": [
+            "지원은 진료비를 먼저 낸 뒤 청구하는 사후 방식이 많습니다. 영수증과 진료비 세부내역서를 보관하세요.",
+            "산정특례·본인부담상한제와 함께 적용되는지 확인해야 합니다. 이미 환급받은 금액은 중복 지원이 되지 않습니다.",
+            "요양기관 종류(의원·병원·상급종합병원)와 입원·외래 여부에 따라 지원 기준이 달라집니다.",
+        ],
+        "mistake": [
+            "청구 기한(진료일로부터 1~2년)을 넘겨 환급을 못 받는 경우",
+            "비급여 항목을 지원 대상으로 착각하는 경우",
+        ],
+    },
+    "senior_welfare": {
+        "check": [
+            "만 65세 전후로 적용 제도가 바뀝니다. 생일이 지나기 전후로 자격이 달라질 수 있습니다.",
+            "기초연금·장수수당·지자체 수당은 중복 지급 여부가 공고마다 다릅니다. 담당 부서에 함께 문의하세요.",
+            "장기요양 인정과 기초연금은 별개입니다. 두 제도를 함께 신청할 수 있지만 심사는 따로 진행됩니다.",
+        ],
+        "mistake": [
+            "부양의무자 기준을 옛 기준으로 알고 신청을 포기하는 경우",
+            "주민등록상 동거 여부와 실제 거주가 달라 가구원 판정이 바뀌는 경우",
+        ],
+    },
+}
+
+AMOUNT_RE = re.compile(
+    r"(?:최대|최소|월|연|1인당|가구당|세대당|아동당|학기당|일당|회당)?\s*"
+    r"\d[\d,]*\s*(?:억|만|천)?\s*원"
+)
+
+
+def policy_status(policy: dict) -> str:
+    status = policy.get("status")
+    if status in STATUS_LABELS:
+        return str(status)
     if policy.get("is_always"):
-        return "상시"
+        return "always"
+    if policy.get("deadline"):
+        return "open"
+    return "unknown"
+
+
+def schedule_text(policy: dict) -> str:
+    status = policy_status(policy)
     deadline = policy.get("deadline")
     dday = policy.get("dday")
+    if status == "always":
+        return "상시 서비스(마감일 없음)"
     if deadline:
+        base = f"{deadline}까지"
+        if policy.get("deadline_est"):
+            base = f"{deadline}까지(공고문 기재)"
         if isinstance(dday, int) and dday >= 0:
-            return f"{deadline} 까지 (D-{dday})"
-        return f"{deadline} 까지"
-    return "접수 일정은 공고문 확인"
+            return f"{base} (D-{dday})"
+        return base
+    if policy.get("program_end"):
+        return f"상시 운영(공고문 운영기간 ~{policy['program_end']})"
+    return STATUS_LABELS.get(status, "마감일 미상·기관 확인")
 
 
-def policy_item_html(policy: dict) -> str:
+PAGE_SLUGS: dict[str, str] = {}
+
+
+def policy_item_html(policy: dict, page_slug: str | None = None) -> str:
+    if page_slug is None:
+        page_slug = PAGE_SLUGS.get(str(policy.get("id") or ""))
     source = SOURCE_LABELS.get(policy.get("source", ""), policy.get("source", ""))
     org = (policy.get("org") or "").strip()
     bits = [source] + ([org] if org else []) + [schedule_text(policy)]
@@ -966,10 +1166,14 @@ def policy_item_html(policy: dict) -> str:
     links = f'<a href="{esc(policy.get("url", ""))}" target="_blank" rel="noopener noreferrer">공고 원문 보기</a>'
     if policy.get("apply_url"):
         links += f' · <a href="{esc(policy["apply_url"])}" target="_blank" rel="noopener noreferrer">신청 페이지</a>'
+    if page_slug:
+        links = f'<a href="../p/{esc(page_slug)}.html">조건·서류 정리 보기</a> · ' + links
     links += f' · <a href="{esc(app_link)}">앱에서 내 조건과 비교</a>'
+    status = policy_status(policy)
     return (
         '<li class="pi">'
-        f'<p class="src">{esc(" · ".join(b for b in bits if b))}{badge}</p>'
+        f'<p class="src">{esc(" · ".join(b for b in bits if b))}{badge}'
+        f' <span class="st {STATUS_CLASS.get(status, "st-unknown")}">{esc(STATUS_LABELS.get(status, ""))}</span></p>'
         f'<h3><a href="{esc(policy.get("url", ""))}" target="_blank" rel="noopener noreferrer">{esc(title)}</a></h3>'
         + (f'<p class="sum">{esc(summary)}</p>' if summary else "")
         + f'<p class="links">{links}</p>'
@@ -982,6 +1186,435 @@ def hub_stats(items: list[dict]) -> dict:
     always = sum(1 for p in items if p.get("is_always"))
     region = sum(1 for p in items if "전국" in ((p.get("match") or {}).get("regions") or []))
     return {"total": len(items), "urgent": urgent, "always": always, "national": region}
+
+
+def policy_page_score(policy: dict) -> int:
+    """정적 페이지로 승격할 우선순위 — 마감·최신성·금액 규모·본문 길이."""
+    score = 0
+    status = policy_status(policy)
+    dday = policy.get("dday")
+    if status == "open":
+        score += 1000
+        if isinstance(dday, int):
+            score += max(0, 300 - min(dday, 300))
+    elif status == "always":
+        score += 140
+    else:
+        score += 70
+    posted = str(policy.get("posted_at") or "")
+    if posted >= "2026-10-01":
+        score += 200
+    elif posted >= "2026-07-01":
+        score += 130
+    elif posted >= "2026-01-01":
+        score += 70
+    text = f"{policy.get('support') or ''} {policy.get('summary') or ''}"
+    score += min(140, len(text) // 6)
+    if amount_highlights(policy):
+        score += 60
+    if policy.get("source") != "gov24":
+        score += 90  # 보조금24가 물량을 독점하지 않도록 다른 소스에 가중
+    if policy.get("documents"):
+        score += 30
+    return score
+
+
+def select_policy_pages(policies: list[dict], limit: int = 620) -> list[dict]:
+    """허브 상위 공고는 반드시 포함하고, 나머지는 점수 순으로 limit 까지 고른다."""
+    active = [p for p in policies if policy_status(p) != "closed" and p.get("id")]
+    chosen: dict[str, dict] = {}
+    for hub in HUBS:
+        if hub["kind"] == "special":
+            continue
+        for policy in hub_items(hub, active)[:16]:
+            chosen[str(policy["id"])] = policy
+    ranked = sorted(active, key=lambda p: (-policy_page_score(p), str(p.get("title") or "")))
+    for policy in ranked:
+        if len(chosen) >= limit:
+            break
+        chosen[str(policy["id"])] = policy
+    return sorted(chosen.values(), key=lambda p: (-policy_page_score(p), str(p.get("title") or "")))
+
+
+def policy_domain_page(key: str, bucket: list[dict], updated: str) -> str:
+    label = DOMAIN_LABEL.get(key, key)
+    items = "".join(policy_item_html(p) for p in bucket)
+    hub = HUB_BY_SLUG.get(key)
+    parts = [
+        f'<p><a href="./">← 공고 정리 전체</a></p>',
+        f'<p><span class="cat">{esc(label)}</span></p>',
+        f"<h1>{esc(label)} 공고 정리 {len(bucket):,}건</h1>",
+        f'<p class="lead">{esc(label)} 분야에서 마감이 임박했거나 검색 수요가 큰 공고를 골라 대상·금액·신청 기간·절차를 정리했습니다.</p>',
+        f'<p class="meta">데이터 기준 {esc(updated)} · 매일 06:00·18:00 갱신</p>',
+        f'<ul class="pilist">{items}</ul>',
+        '<div class="cta"><strong>내 조건에 맞는 공고만 보고 싶다면</strong>'
+        '<p class="meta" style="color:#c8d3cf">나이·직군·가구·지역을 넣으면 일치율 순으로 정리됩니다.</p>'
+        '<a href="../index.html#/onboarding">조건 넣고 추천 받기</a></div>',
+        '<p><a href="./">공고 정리 전체</a></p>',
+    ]
+    if hub:
+        parts.insert(5, f'<p><a href="../categories/{esc(hub["slug"])}.html">{esc(hub["label"])} 공고 목록(전체) →</a></p>')
+    url = f"{SITE}/p/{key}.html"
+    extra = jsonld(
+        {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"{label} 공고 정리",
+            "url": url,
+            "inLanguage": "ko-KR",
+            "isPartOf": {"@type": "WebSite", "name": BRAND, "url": f"{SITE}/"},
+            "dateModified": updated,
+        }
+    ) + jsonld(breadcrumb_ld([("홈", f"{SITE}/"), ("공고 정리", f"{SITE}/p/"), (label, url)]))
+    return page(
+        f"{label} 공고 정리 {len(bucket):,}건 — 대상·금액·신청 방법 | {BRAND}",
+        f"{label} 분야 보조금 공고 {len(bucket):,}건의 지원 대상, 금액, 신청 기간과 절차를 한 장으로 정리했습니다.",
+        "\n".join(parts),
+        "../",
+        extra,
+        og_type="website",
+        canonical=url,
+    )
+
+
+def policy_index_page(pages: list[dict], updated: str) -> str:
+    """정리 페이지 목록 — 분야별로 묶어 크롤러와 방문자 모두가 따라갈 수 있게 한다."""
+    groups: dict[str, list[dict]] = {}
+    for policy in pages:
+        groups.setdefault(primary_domain(policy), []).append(policy)
+    order = ["housing", "finance", "employment", "business", "childcare", "education", "medical", "senior_welfare"]
+    parts = [
+        '<p><span class="cat">공고 정리</span></p>',
+        f"<h1>공고별 조건·서류 정리 {len(pages):,}건</h1>",
+        '<p class="lead">마감이 임박했거나 검색 수요가 큰 공고를 골라, 대상·금액·신청 기간·절차·서류를 한 장으로 정리했습니다. 원문 링크와 함께 보세요.</p>',
+        f'<p class="meta">데이터 기준 {esc(updated)} · 매일 06:00·18:00 갱신</p>',
+    ]
+    nav = "".join(
+        f'<a href="./{esc(key)}.html">{esc(DOMAIN_LABEL.get(key, key))} {len(groups.get(key) or [])}건</a>'
+        for key in order
+        if groups.get(key)
+    )
+    parts.append(f'<div class="hubnav">{nav}</div>')
+    for key in order:
+        bucket = groups.get(key) or []
+        if not bucket:
+            continue
+        items = "".join(policy_item_html(p) for p in bucket[:20])
+        parts.append(f'<h2 id="d-{esc(key)}">{esc(DOMAIN_LABEL.get(key, key))} ({len(bucket):,}건)</h2>')
+        parts.append(f'<ul class="pilist">{items}</ul>')
+        if len(bucket) > 20:
+            parts.append(
+                f'<p class="links"><a href="./{esc(key)}.html">{esc(DOMAIN_LABEL.get(key, key))} 공고 정리 {len(bucket):,}건 전체 보기 →</a></p>'
+            )
+    parts.append(
+        '<div class="cta"><strong>내 조건에 맞는 공고만 보고 싶다면</strong>'
+        '<p class="meta" style="color:#c8d3cf">나이·직군·가구·지역을 넣으면 일치율 순으로 정리됩니다.</p>'
+        '<a href="../index.html#/onboarding">조건 넣고 추천 받기</a></div>'
+    )
+    url = f"{SITE}/p/"
+    extra = jsonld(
+        {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": "공고별 조건·서류 정리",
+            "url": url,
+            "inLanguage": "ko-KR",
+            "isPartOf": {"@type": "WebSite", "name": BRAND, "url": f"{SITE}/"},
+            "dateModified": updated,
+        }
+    ) + jsonld(breadcrumb_ld([("홈", f"{SITE}/"), ("공고 정리", url)]))
+    return page(
+        f"공고별 조건·서류 정리 {len(pages):,}건 | {BRAND}",
+        "마감 임박·검색 수요가 높은 보조금 공고의 지원 대상, 금액, 신청 기간, 절차와 서류를 공고별로 정리했습니다.",
+        "\n".join(parts),
+        "../",
+        extra,
+        og_type="website",
+        canonical=url,
+    )
+
+
+
+def policy_slug(policy: dict) -> str:
+    """공고를 정적 페이지 경로(/p/{slug}.html)로 옮기는 안정적인 ASCII slug."""
+    pid = str(policy.get("id") or "")
+    source = str(policy.get("source") or "policy")
+    tail = pid.split(":", 1)[-1]
+    tail = re.sub(r"[^A-Za-z0-9_.-]", "", tail)
+    if not tail:
+        tail = hashlib.sha1(pid.encode("utf-8")).hexdigest()[:12]
+    return f"{source}-{tail}".lower()[:80]
+
+
+def amount_highlights(policy: dict, limit: int = 4) -> list[str]:
+    text = f"{policy.get('support') or ''} {policy.get('summary') or ''}"
+    out: list[str] = []
+    for found in AMOUNT_RE.findall(text):
+        value = re.sub(r"\s+", " ", found).strip()
+        if value and value not in out:
+            out.append(value)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def match_rows(policy: dict) -> list[tuple[str, str]]:
+    match = policy.get("match") or {}
+    rows: list[tuple[str, str]] = []
+    age_min, age_max = match.get("age_min"), match.get("age_max")
+    if age_min or age_max:
+        low = f"만 {age_min}세" if isinstance(age_min, int) and age_min > 0 else "제한 없음"
+        high = f"만 {age_max}세" if isinstance(age_max, int) and age_max > 0 else "제한 없음"
+        rows.append(("나이", f"{low} ~ {high}"))
+    gender = match.get("gender")
+    if gender and gender != "all":
+        rows.append(("성별", GENDER_LABEL.get(str(gender), str(gender))))
+    stages = [LIFE_LABEL.get(v, v) for v in (match.get("life_stages") or [])]
+    if stages:
+        rows.append(("생애 단계", ", ".join(stages)))
+    jobs = [JOB_LABEL.get(v, v) for v in (match.get("jobs") or [])]
+    if jobs:
+        rows.append(("직군", ", ".join(jobs)))
+    households = [HOUSE_LABEL.get(v, v) for v in (match.get("households") or [])]
+    if households:
+        rows.append(("가구·상황", ", ".join(households)))
+    domains = [DOMAIN_LABEL.get(v, v) for v in (match.get("domains") or [])]
+    if domains:
+        rows.append(("분야", ", ".join(domains)))
+    regions = match.get("regions") or []
+    if regions:
+        rows.append(("지역", ", ".join(regions)))
+    if match.get("income_note"):
+        rows.append(("소득 요건", str(match["income_note"])))
+    return rows
+
+
+def primary_domain(policy: dict) -> str:
+    domains = (policy.get("match") or {}).get("domains") or []
+    for key in ("housing", "finance", "medical", "employment", "business", "childcare", "education", "senior_welfare"):
+        if key in domains:
+            return key
+    return "finance"
+
+
+def life_advice(policy: dict) -> list[str]:
+    stages = (policy.get("match") or {}).get("life_stages") or []
+    tips: list[str] = []
+    if "youth" in stages:
+        tips.append("청년 사업은 만 나이 기준일을 공고문에 적힌 날짜(모집 공고일 또는 신청일)로 계산합니다. 생일이 지나 나이 기준을 넘기면 신청할 수 없으니 모집 공고일을 먼저 확인하세요.")
+    if "senior" in stages:
+        tips.append("노년층 사업은 만 65세 도달일(생일)이 기준입니다. 주민센터에서 기초연금·장기요양과 함께 상담받으면 신청 하나로 여러 제도를 점검할 수 있습니다.")
+    if "infant" in stages:
+        tips.append("영유아 사업은 출생신고일과 주민등록 전입일을 기준으로 대상이 갈립니다. 출생신고 후 60일 안에 신청해야 소급 지급되는 사업이 많습니다.")
+    if "student" in stages:
+        tips.append("학생 사업은 재학증명서와 학적 상태가 기준입니다. 휴학·졸업 유예 상태면 지원 대상에서 빠지는 경우가 있어 학적을 먼저 확인하세요.")
+    if "single_parent" in ((policy.get("match") or {}).get("households") or []):
+        tips.append("한부모 사업은 가족관계증명서(상세)와 소득 증빙으로 가구 형태를 확인합니다. 이혼·사별·미혼 등 사유별로 추가 서류가 다릅니다.")
+    if "disabled" in ((policy.get("match") or {}).get("households") or []):
+        tips.append("장애인 사업은 장애인등록증(복지카드)과 장애정도 판정이 기준입니다. 장애 재심사·등록 변경이 진행 중이면 담당 부서에 먼저 알리세요.")
+    if "self_employed" in ((policy.get("match") or {}).get("jobs") or []):
+        tips.append("자영업 사업은 사업자등록 상태(개업일·업종)와 매출 증빙이 기준입니다. 휴업·폐업 신고가 되어 있으면 대상에서 제외됩니다.")
+    return tips
+
+
+WEAK_TEXT_RE = re.compile(r"\[.{1,12}\]")
+
+
+def is_weak_text(text: str) -> bool:
+    body = (text or "").strip()
+    if len(body) < 40:
+        return True
+    if "접수" in body and len(body) < 70:
+        return True
+    return False
+
+
+def target_line(policy: dict) -> str:
+    """태그에서 대상 조건을 한 줄로 만든다 (지원 대상 행)."""
+    match = policy.get("match") or {}
+    bits: list[str] = []
+    age_min, age_max = match.get("age_min"), match.get("age_max")
+    if isinstance(age_min, int) and isinstance(age_max, int):
+        bits.append(f"만 {age_min}~{age_max}세")
+    elif isinstance(age_min, int) and age_min > 0:
+        bits.append(f"만 {age_min}세 이상")
+    elif isinstance(age_max, int) and age_max > 0:
+        bits.append(f"만 {age_max}세 이하")
+    stages = [LIFE_LABEL.get(v, v) for v in (match.get("life_stages") or [])]
+    if stages:
+        bits.append("·".join(stages))
+    households = [HOUSE_LABEL.get(v, v) for v in (match.get("households") or [])]
+    if households:
+        bits.append("·".join(households))
+    jobs = [JOB_LABEL.get(v, v) for v in (match.get("jobs") or [])]
+    if jobs:
+        bits.append("·".join(jobs))
+    regions = match.get("regions") or []
+    if regions:
+        bits.append("·".join(regions))
+    return " · ".join(bits)
+
+
+def policy_page(
+    policy: dict,
+    slug_by_id: dict[str, str],
+    guides_by_slug: dict[str, dict],
+    hub_label: str,
+    related: list[tuple[str, str]] | None = None,
+) -> str:
+    title = (policy.get("title") or "보조금 공고").strip()
+    org = (policy.get("org") or "").strip()
+    source = SOURCE_LABELS.get(policy.get("source", ""), policy.get("source", ""))
+    status = policy_status(policy)
+    domain = primary_domain(policy)
+    updated = DATA_UPDATED or datetime.now(KST).date().isoformat()
+    summary = (policy.get("summary") or "").strip()
+    support = (policy.get("support") or "").strip()
+    documents = (policy.get("documents") or "").strip()
+    posted = policy.get("posted_at") or ""
+
+    parts: list[str] = []
+    parts.append(f'<p><a href="../index.html">홈</a> › <a href="../categories/{DOMAIN_SLUG.get(domain, "")}.html">{esc(hub_label)}</a> › 공고 정리</p>')
+    parts.append(f'<p><span class="cat">{esc(DOMAIN_LABEL.get(domain, "보조금"))}</span> <span class="st {STATUS_CLASS.get(status, "st-unknown")}">{esc(STATUS_LABELS.get(status, ""))}</span></p>')
+    parts.append(f"<h1>{esc(title)}</h1>")
+    parts.append(
+        f'<p class="meta">{esc(source)}{(" · " + esc(org)) if org else ""}'
+        f'{(" · 게시 " + esc(posted)) if posted else ""} · 정리 확인일 {esc(updated)}</p>'
+    )
+    lead = f"{org or source}가 공개한 {esc(DOMAIN_LABEL.get(domain, '지원'))} 분야 공고입니다. "
+    if status == "open" and policy.get("dday") is not None:
+        lead += f"신청 마감은 {esc(str(policy.get('deadline')))}로, 정리 시점 기준 D-{policy['dday']}입니다. "
+    elif status == "always":
+        lead += "마감일이 따로 없는 상시 운영·상시 접수 사업입니다. 예산이 소진되면 조기에 닫힐 수 있습니다. "
+    else:
+        lead += "공개된 데이터에 신청 마감일이 없어 기관 확인이 필요합니다. "
+    lead += summary or "아래 표와 본문에서 대상·금액·신청 방법을 확인하세요."
+    parts.append(f'<p class="lead">{lead}</p>')
+
+    # 한눈에 보는 요약 표
+    amounts = amount_highlights(policy)
+    good_summary = summary if not is_weak_text(summary) else ""
+    good_support = support if not is_weak_text(support) else ""
+    target = target_line(policy)
+    facts = [
+        ("지원 대상", target or (good_summary[:160] if good_summary else "공고 원문의 지원 대상 확인")),
+        ("지원 내용", (good_support or good_summary or "공고 원문의 지원 내용 확인")[:200]),
+        ("주관 기관", org or source),
+        ("신청 기간", schedule_text(policy)),
+        ("지역", ", ".join((policy.get("match") or {}).get("regions") or ["전국"])),
+        ("신청 방법", SOURCE_APPLY_HINT.get(str(policy.get("source")), "공고 원문의 신청 방법을 확인하세요.")),
+    ]
+    fact_rows = "".join(f"<tr><th>{esc(k)}</th><td>{esc(v)}</td></tr>" for k, v in facts)
+    parts.append(f'<section class="card"><h2>한눈에 보기</h2><table><tbody>{fact_rows}</tbody></table></section>')
+
+    rows = match_rows(policy)
+    if rows:
+        row_html = "".join(f"<tr><th>{esc(k)}</th><td>{esc(v)}</td></tr>" for k, v in rows)
+        parts.append(
+            '<section><h2>누가 신청할 수 있나</h2>'
+            '<p class="note">아래 값은 공개 데이터의 조건을 정리한 것입니다. 세부 자격(소득·재산·중복 수혜 여부)은 공고 원문과 담당 기관에서 최종 확인하세요.</p>'
+            f"<table><tbody>{row_html}</tbody></table></section>"
+        )
+
+    if good_support and good_support != summary[:200]:
+        parts.append(
+            '<section><h2>지원 내용 (원문 정리)</h2>'
+            f'<p>{inline(good_support)}</p>'
+            f'<p class="note">위 내용은 {esc(source)} 공개 데이터의 지원 내용을 그대로 옮긴 것입니다. 금액·기간은 예산과 심사 결과에 따라 달라질 수 있습니다.</p></section>'
+        )
+    else:
+        parts.append(
+            '<section><h2>원문에서 확인할 것</h2>'
+            '<p>공개 데이터에 지원 내용이 자세히 적혀 있지 않은 공고입니다. 아래 항목은 원문 첨부파일(공고문·신청서식)에만 있는 경우가 많으니 접수 전에 확인하세요.</p>'
+            '<ul>'
+            '<li>지원 금액·한도와 지원 방식(현금·현물·융자·바우처 중 무엇인지)</li>'
+            '<li>모집 규모와 선정 방식(선착순인지 심사인지)</li>'
+            '<li>지원 제외 대상(중복 수혜·유사 사업 수혜 이력·휴·폐업 여부)</li>'
+            '<li>제출 서류의 원본·사본 여부와 발급 기한(주민등록등본은 보통 30일 이내 발급분)</li>'
+            '</ul></section>'
+        )
+
+    if amounts:
+        lis = "".join(f"<li>{esc(a)}</li>" for a in amounts)
+        parts.append(f'<section><h2>문서에 적힌 금액</h2><ul>{lis}</ul><p class="note">지원 금액은 가구원 수·소득 구간·신청 순서에 따라 달라집니다. 본인 예상액은 해당 모의계산기로 확인해 보세요.</p></section>')
+
+    steps = [
+        ("자격 확인", "위 표의 나이·가구·지역 요건과 공고 원문의 소득·재산 기준을 대조합니다."),
+        ("서류 준비", documents or "신청서, 신분증, 주민등록등본, 소득·재산 증빙이 기본입니다. 공고문 첨부파일에서 서류 목록을 확인하세요."),
+        ("접수", SOURCE_APPLY_HINT.get(str(policy.get("source")), "공고 원문에 적힌 접수처로 신청합니다.")),
+        ("결과 확인·추가 제출", "심사 중 보완 요청이 오면 기한 안에 제출해야 합니다. 기한을 넘기면 자동 탈락될 수 있습니다."),
+    ]
+    step_html = "".join(f"<li><strong>{esc(k)}</strong> — {inline(v)}</li>" for k, v in steps)
+    parts.append(f'<section><h2>신청 절차</h2><ol>{step_html}</ol></section>')
+
+    advice = DOMAIN_ADVICE.get(domain, DOMAIN_ADVICE["finance"])
+    check_lis = "".join(f"<li>{esc(item)}</li>" for item in advice["check"])
+    life_lis = "".join(f"<li>{esc(item)}</li>" for item in life_advice(policy))
+    parts.append(
+        '<section class="card takeaways"><h2>신청 전에 확인할 점</h2>'
+        f"<ul>{check_lis}{life_lis}</ul>"
+        "</section>"
+    )
+    mistake_lis = "".join(f"<li>{esc(item)}</li>" for item in advice["mistake"])
+    parts.append(
+        '<section><h2>이런 경우 탈락합니다</h2>'
+        f"<ul>{mistake_lis}</ul>"
+        '<p class="note">탈락 사유는 대부분 서류 미비보다 요건 불일치입니다. 신청 전 담당 기관에 “제 상황이 대상인지” 한 번 묻는 것이 가장 빠릅니다.</p></section>'
+    )
+
+    ad = ad_unit()
+    if ad:
+        parts.append(ad)
+
+    # 관련 가이드·계산기
+    hubs = HUB_BY_SLUG.get(DOMAIN_SLUG.get(domain, ""))
+    guide_slugs = (hubs or {}).get("guides") or []
+    if guide_slugs:
+        parts.append(related_guides_html(guide_slugs, guides_by_slug))
+    parts.append(popular_calcs_html())
+
+    if related:
+        lis = "".join(
+            f'<li><a href="./{esc(slug)}.html">{esc(name)}</a></li>' for name, slug in related[:8]
+        )
+        parts.append(
+            '<section class="card"><h2>같은 분야 공고 더 보기</h2>'
+            f"<ul>{lis}</ul>"
+            f'<p class="note"><a href="./">공고 정리 전체 목록</a>에서 마감이 가까운 공고를 분야별로 볼 수 있습니다.</p></section>'
+        )
+
+    parts.append(
+        f'<section><h2>출처와 확인일</h2><ul>'
+        f'<li><a href="{esc(policy.get("url") or "")}" target="_blank" rel="noopener noreferrer">{esc(source)} 공고 원문</a></li>'
+        + (f'<li><a href="{esc(policy.get("apply_url") or "")}" target="_blank" rel="noopener noreferrer">신청 페이지</a></li>' if policy.get("apply_url") else "")
+        + f"</ul><p class=\"note\">이 정리는 {esc(updated)} 기준 데이터로 작성했습니다. 신청 전 원문과 담당 기관 안내를 확인하세요. 내용이 공고와 다르면 {CONTACT} 으로 알려 주시면 확인 후 고치겠습니다.</p></section>"
+    )
+
+    parts.append(
+        '<div class="cta"><strong>내 조건으로 받을 수 있는 다른 공고도 확인하세요</strong>'
+        '<p class="meta" style="color:#c8d3cf">나이·직군·가구·지역을 넣으면 일치율 순으로 정리합니다.</p>'
+        f'<a href="../index.html#/policy/{quote(str(policy.get("id")), safe="")}">앱에서 내 조건과 비교</a></div>'
+    )
+
+    url = f"{SITE}/p/{policy_slug(policy)}.html"
+    extra = jsonld(
+        {
+            "@context": "https://schema.org",
+            "@type": "Article",
+            "headline": title,
+            "description": (summary or f"{title} — 지원 대상·금액·신청 기간 정리")[:200],
+            "datePublished": updated,
+            "dateModified": updated,
+            "inLanguage": "ko-KR",
+            "author": {"@type": "Organization", "name": BRAND, "email": CONTACT},
+            "publisher": {"@type": "Organization", "name": BRAND, "email": CONTACT},
+            "mainEntityOfPage": {"@type": "WebPage", "@id": url},
+        }
+    ) + jsonld(breadcrumb_ld([("홈", f"{SITE}/"), (hub_label, f"{SITE}/categories/{DOMAIN_SLUG.get(domain, '')}.html"), (title, url)]))
+    body = "\n".join(parts)
+    meta_title = f"{title} — 대상·금액·신청 방법 정리 | {BRAND}"
+    meta_desc = (summary or f"{org} {title} 공고의 지원 대상, 금액, 신청 기간과 절차를 정리했습니다.")[:150]
+    return page(meta_title, meta_desc, body, "../", extra, og_type="article", canonical=url)
 
 
 def related_guides_html(slugs: list[str], guides_by_slug: dict[str, dict], prefix: str = "../") -> str:
@@ -1210,6 +1843,71 @@ def categories_index_page(counts: dict[str, int], updated: str) -> str:
     )
 
 
+def contact_page(site: dict, updated: str) -> str:
+    operator = site.get("operator") or {}
+    name = operator.get("name", f"{BRAND} 운영팀")
+    email = operator.get("email", CONTACT)
+    parts = [
+        '<p><span class="cat">Contact</span></p>',
+        "<h1>문의·오류 제보</h1>",
+        f'<p class="lead">{BRAND}는 개인이 운영하는 민간 정보 서비스입니다. 공고 내용의 오류, 링크가 깨진 페이지, 추가했으면 하는 기능을 메일로 알려 주시면 확인 후 반영합니다.</p>',
+        '<section class="card"><h2>연락처</h2><table><tbody>'
+        f"<tr><th>문의 메일</th><td><a href=\"mailto:{esc(email)}\">{esc(email)}</a></td></tr>"
+        f"<tr><th>운영</th><td>{esc(name)} — 정부·공공기관 공식 서비스가 아닌 민간 정보 매칭 플랫폼</td></tr>"
+        "<tr><th>응답 시간</th><td>영업일 기준 2~3일 안에 회신합니다. 개별 공고의 자격 판정·신청 대행은 하지 않습니다.</td></tr>"
+        "</tbody></table></section>",
+        '<section><h2>어떤 내용을 보내면 되나요</h2><ul>'
+        "<li><strong>공고 오류</strong> — 잘못된 마감일·기관·금액이나 이미 끝난 사업이 남아 있는 경우, 공고 주소(URL)와 함께 알려 주세요.</li>"
+        "<li><strong>정정 요청</strong> — 가이드의 수치나 제도 설명이 원문과 다른 경우, 근거 자료 링크를 함께 보내 주시면 빠르게 확인합니다.</li>"
+        "<li><strong>링크 오류</strong> — 원문이 사라졌거나 신청 페이지가 바뀐 경우, 어느 페이지에서 발생했는지 알려 주세요.</li>"
+        "<li><strong>광고·제휴</strong> — 광고 게재 위치나 제안은 메일 제목에 [광고]를 붙여 보내 주세요. 다만 추천 순서·일치율에 영향을 주는 제안은 받지 않습니다.</li>"
+        "<li><strong>개인정보 관련 요청</strong> — 열람·삭제 요청은 개인정보처리방침의 절차를 따릅니다.</li>"
+        "</ul></section>",
+        '<section><h2>보내지 않아도 되는 것</h2>'
+        '<p>주민등록번호, 계좌번호, 카드번호 같은 민감한 정보는 메일로 보내지 마세요. 저희는 어떤 경우에도 이를 요구하지 않으며, 신청 대행이나 수수료를 받지 않습니다.</p>'
+        f'<p class="note">문의 처리 기준일 {esc(updated)} · 운영자는 이용자가 보낸 메일을 문의 응대 목적으로만 확인합니다.</p></section>',
+        '<section><h2>다른 안내</h2><ul>'
+        '<li><a href="./about.html">서비스 소개·데이터 출처·편집 원칙</a></li>'
+        '<li><a href="./privacy.html">개인정보처리방침</a></li>'
+        '<li><a href="./terms.html">이용약관</a></li>'
+        '<li><a href="./p/">공고별 조건·서류 정리</a></li>'
+        '<li><a href="./guides/">신청 전에 읽는 가이드</a></li>'
+        "</ul></section>",
+    ]
+    return page(
+        f"문의·오류 제보 | {BRAND}",
+        f"{BRAND} 운영자 연락처와 공고 오류·정정 요청 방법, 응답 시간을 안내합니다. 문의 {email}.",
+        "\n".join(parts),
+        "",
+        canonical=f"{SITE}/contact.html",
+    )
+
+
+def notfound_page() -> str:
+    """GitHub Pages 404 — 어떤 경로에서 열려도 깨지지 않도록 절대 경로를 쓴다."""
+    body = [
+        '<p><span class="cat">404</span></p>',
+        "<h1>페이지를 찾을 수 없습니다</h1>",
+        "<p>주소가 바뀌었거나, 공고가 마감되어 정리 페이지가 내려갔을 수 있습니다. 아래에서 다시 찾아보세요.</p>",
+        '<div class="grid">'
+        '<a class="gitem" href="/index.html"><strong>홈 — 내 조건으로 보조금 찾기</strong><span>나이·직군·가구·지역을 넣으면 일치율 순으로 정리됩니다.</span></a>'
+        '<a class="gitem" href="/p/"><strong>공고별 조건·서류 정리</strong><span>마감 임박·검색 수요가 큰 공고를 한 장으로 정리했습니다.</span></a>'
+        '<a class="gitem" href="/categories/"><strong>분야·대상별 보조금</strong><span>주거·생활·취업·창업·육아·교육·의료·노후별 목록</span></a>'
+        '<a class="gitem" href="/guides/"><strong>신청 전에 읽는 가이드</strong><span>계산법·서류·신청 순서를 설명합니다.</span></a>'
+        '<a class="gitem" href="/calculators/"><strong>모의계산기 5종</strong><span>중위소득·실업급여·근로장려금·월세·연말정산</span></a>'
+        '<a class="gitem" href="/contact.html"><strong>문의·오류 제보</strong><span>링크 오류나 잘못된 공고를 알려 주세요.</span></a>'
+        "</div>",
+        f'<p class="note">찾으시는 페이지가 계속 열리지 않으면 <a href="mailto:{CONTACT}">{CONTACT}</a> 으로 알려 주세요.</p>',
+    ]
+    return page(
+        f"페이지를 찾을 수 없습니다 (404) | {BRAND}",
+        f"{BRAND} — 요청하신 페이지를 찾을 수 없습니다. 홈, 공고 정리, 분야별 보조금, 가이드로 이동하세요.",
+        "\n".join(body),
+        "/",
+        canonical="",
+    )
+
+
 def about_page(site: dict, guides: list[dict], updated: str) -> str:
     parts = [f'<p class="cat">About</p>', f"<h1>{BRAND}는 이렇게 만들어집니다</h1>"]
     for paragraph in site.get("intro") or []:
@@ -1263,12 +1961,13 @@ def legal_page(doc: dict, label: str, updated: str) -> str:
     )
 
 
-def sitemap_xml(guides: list[dict], updated: str) -> str:
+def sitemap_xml(guides: list[dict], updated: str, policies: list[dict] | None = None) -> str:
     urls: list[tuple[str, str, str]] = [
         (f"{SITE}/", "1.0", updated),
         (f"{SITE}/calculators/", "0.9", updated),
         (f"{SITE}/guides/", "0.9", updated),
         (f"{SITE}/categories/", "0.9", updated),
+        (f"{SITE}/p/", "0.9", updated),
     ]
     for slug in CALC_SLUGS:
         urls.append((f"{SITE}/calculators/{slug}.html", "0.9", updated))
@@ -1277,8 +1976,13 @@ def sitemap_xml(guides: list[dict], updated: str) -> str:
     for hub in HUBS:
         priority = "0.8" if hub["slug"] in ("urgent", "youth", "housing", "finance") else "0.7"
         urls.append((f"{SITE}/categories/{hub['slug']}.html", priority, updated))
+    for name in ("housing", "finance", "employment", "business", "childcare", "education", "medical", "senior_welfare"):
+        urls.append((f"{SITE}/p/{name}.html", "0.8", updated))
+    for policy in policies or []:
+        urls.append((f"{SITE}/p/{policy_slug(policy)}.html", "0.6", updated))
     urls += [
         (f"{SITE}/about.html", "0.6", updated),
+        (f"{SITE}/contact.html", "0.4", updated),
         (f"{SITE}/privacy.html", "0.3", updated),
         (f"{SITE}/terms.html", "0.3", updated),
     ]
@@ -1407,6 +2111,47 @@ Sitemap: {SITE}/sitemap.xml
 """
 
 
+POLICY_PAGE_LIMIT = 620
+DETAIL_SHARDS = 32
+
+
+def detail_shard(policy_id: str) -> int:
+    return sum(ord(ch) for ch in str(policy_id)) % DETAIL_SHARDS
+
+
+def write_app_index(policies: list[dict]) -> int:
+    """앱 첫 로드용 경량 인덱스와 상세 본문 샤드를 만든다.
+
+    policies.json(원본)은 그대로 두고, 목록·매칭에 필요한 필드만 index.json 으로 낸다.
+    지원 내용·서류 원문은 공고 상세를 열 때만 detail/{번호}.json 에서 받는다.
+    """
+    data_dir = PUBLIC / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    index_rows: list[dict] = []
+    shards: dict[int, dict[str, dict]] = {i: {} for i in range(DETAIL_SHARDS)}
+    for policy in policies:
+        row = {k: v for k, v in policy.items() if k not in ("support", "documents", "deadline_evidence")}
+        row["d"] = detail_shard(str(policy.get("id") or ""))
+        index_rows.append(row)
+        detail = {}
+        if policy.get("support"):
+            detail["support"] = policy["support"]
+        if policy.get("documents"):
+            detail["documents"] = policy["documents"]
+        if detail:
+            shards[detail_shard(str(policy.get("id") or ""))][str(policy.get("id") or "")] = detail
+    index_path = data_dir / "index.json"
+    index_path.write_text(
+        json.dumps(index_rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+    )
+    detail_dir = data_dir / "detail"
+    detail_dir.mkdir(parents=True, exist_ok=True)
+    for number, bucket in shards.items():
+        path = detail_dir / f"{number:02d}.json"
+        path.write_text(json.dumps(bucket, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return index_path.stat().st_size
+
+
 def main() -> int:
     guides = json.loads((CONTENT / "guides.json").read_text(encoding="utf-8"))
     legal = json.loads((CONTENT / "legal.json").read_text(encoding="utf-8"))
@@ -1416,12 +2161,53 @@ def main() -> int:
     items = guides["guides"]
     guides_by_slug = {g["slug"]: g for g in items}
     data_updated = (meta.get("generated_at") or "")[:10] or updated
+    global DATA_UPDATED
+    DATA_UPDATED = data_updated
 
     guides_dir = PUBLIC / "guides"
     guides_dir.mkdir(parents=True, exist_ok=True)
     (guides_dir / "index.html").write_text(guide_index_page(items, updated), encoding="utf-8")
     for guide in items:
         (guides_dir / f"{guide['slug']}.html").write_text(guide_page(guide), encoding="utf-8")
+
+    # ---- 공고 정리 페이지(/p/) — 허브 상위 + 점수 상위 공고를 정적 HTML 로 승격
+    pages = select_policy_pages(policies, limit=POLICY_PAGE_LIMIT)
+    PAGE_SLUGS.clear()
+    for policy in pages:
+        PAGE_SLUGS[str(policy["id"])] = policy_slug(policy)
+    policies_dir = PUBLIC / "p"
+    policies_dir.mkdir(parents=True, exist_ok=True)
+    written: set[str] = set()
+    by_domain: dict[str, list[tuple[str, str]]] = {}
+    for policy in pages:
+        by_domain.setdefault(primary_domain(policy), []).append(
+            ((policy.get("title") or "").strip()[:60], policy_slug(policy))
+        )
+    for policy in pages:
+        slug = policy_slug(policy)
+        written.add(f"{slug}.html")
+        domain = primary_domain(policy)
+        related = [pair for pair in by_domain.get(domain, []) if pair[1] != slug][:8]
+        (policies_dir / f"{slug}.html").write_text(
+            policy_page(policy, PAGE_SLUGS, guides_by_slug,
+                        DOMAIN_LABEL.get(domain, "보조금"), related),
+            encoding="utf-8",
+        )
+    (policies_dir / "index.html").write_text(policy_index_page(pages, data_updated), encoding="utf-8")
+    domain_buckets: dict[str, list[dict]] = {}
+    for policy in pages:
+        domain_buckets.setdefault(primary_domain(policy), []).append(policy)
+    for key, bucket in domain_buckets.items():
+        written.add(f"{key}.html")
+        (policies_dir / f"{key}.html").write_text(
+            policy_domain_page(key, bucket, data_updated), encoding="utf-8"
+        )
+    removed = 0
+    if len(pages) > 300:  # 데이터 급감 시 대량 삭제를 피한다
+        for stale in policies_dir.glob("*.html"):
+            if stale.name not in written and stale.name != "index.html":
+                stale.unlink()
+                removed += 1
 
     categories_dir = PUBLIC / "categories"
     categories_dir.mkdir(parents=True, exist_ok=True)
@@ -1445,13 +2231,17 @@ def main() -> int:
     (PUBLIC / "about.html").write_text(about_page(guides["site"], items, updated), encoding="utf-8")
     (PUBLIC / "privacy.html").write_text(legal_page(legal["privacy"], "개인정보처리방침", legal["updated"]), encoding="utf-8")
     (PUBLIC / "terms.html").write_text(legal_page(legal["terms"], "이용약관", legal["updated"]), encoding="utf-8")
-    sitemap = sitemap_xml(items, data_updated)
+    (PUBLIC / "contact.html").write_text(contact_page(guides["site"], updated), encoding="utf-8")
+    (PUBLIC / "404.html").write_text(notfound_page(), encoding="utf-8")
+    write_app_index(policies)
+    sitemap = sitemap_xml(items, data_updated, pages)
     (PUBLIC / "sitemap.xml").write_text(sitemap, encoding="utf-8")
     rss = rss_xml(items, meta, data_updated)
     (PUBLIC / "rss.xml").write_text(rss, encoding="utf-8")
     (PUBLIC / "robots.txt").write_text(ROBOTS, encoding="utf-8")
     (PUBLIC / "ads.txt").write_text(f"google.com, {ADSENSE_PUB}, DIRECT, f08c47fec0942fa0\n", encoding="utf-8")
     (PUBLIC / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY + "\n", encoding="utf-8")
+    index_kb = write_app_index(policies) / 1024
 
     print("=== 정적 콘텐츠 생성 ===")
     print(f"  가이드 {len(items)}편 → public/guides/*.html")
@@ -1463,8 +2253,10 @@ def main() -> int:
     for hub in HUBS:
         print(f"    · {hub['slug']} ({hub['kind']}, {hub_counts[hub['slug']]:,}건)")
     urls = sitemap.count("<loc>")
-    print(f"  public/about.html · privacy.html · terms.html")
+    print(f"  공고 정리 {len(pages):,}건 → public/p/*.html (정리 재생성 {removed}건)")
+    print(f"  public/about.html · contact.html · privacy.html · terms.html · 404.html")
     print(f"  public/sitemap.xml ({urls}개 URL) · rss.xml (항목 {rss.count('<item>')}개) · robots.txt · ads.txt · {INDEXNOW_KEY}.txt")
+    print(f"  public/data/index.json ({index_kb:.0f} KB) + detail/ (지연 로드)")
     print(f"  광고 단위: {'설정됨 (slot ' + ADSENSE_SLOT + ')' if ADSENSE_SLOT else '미설정 → <ins> 렌더 안 함'}")
     return 0
 

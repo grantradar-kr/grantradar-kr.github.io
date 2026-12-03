@@ -4,7 +4,7 @@
  *  - data/*.json: stale-while-revalidate (항상 빠르게, 뒤에서 갱신)
  *  - 정적 자산(js/css/이미지): 캐시 우선
  */
-const VERSION = 'v1.0.3'
+const VERSION = 'v1.1.0'
 const SHELL_CACHE = `grant-radar-shell-${VERSION}`
 const DATA_CACHE = `grant-radar-data-${VERSION}`
 

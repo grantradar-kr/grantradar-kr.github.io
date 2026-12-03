@@ -38,6 +38,8 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from curation import apply_curation, is_active
+
 BASE_DIR = Path(__file__).resolve().parent
 APP_DIR = BASE_DIR.parent
 DATA_DIR = APP_DIR / "public" / "data"
@@ -1214,7 +1216,11 @@ def dedupe(items: list[dict]) -> list[dict]:
 
 def compact(item: dict) -> dict:
     """프론트엔드 전송용 압축 — 빈 값·중복 값 제거로 용량을 줄인다."""
-    out = {k: v for k, v in item.items() if k != "raw_meta" and v not in ("", None, [], {})}
+    out = {
+        k: v
+        for k, v in item.items()
+        if k not in ("raw_meta", "deadline_evidence") and v not in ("", None, [], {})
+    }
     match = dict(out.get("match", {}))
     match = {k: v for k, v in match.items() if v not in ("", None, [])}
     if match.get("gender") == "all":
@@ -1255,6 +1261,10 @@ def build_stats(items: list[dict], statuses: list[dict], started: datetime, elap
 
     urgent = [it for it in items if it.get("dday") is not None and 0 <= it["dday"] <= 7]
     always = [it for it in items if it.get("is_always")]
+    status_mix: dict[str, int] = {}
+    for it in items:
+        key = str(it.get("status") or "unknown")
+        status_mix[key] = status_mix.get(key, 0) + 1
     size = (DATA_DIR / "policies.json").stat().st_size if (DATA_DIR / "policies.json").exists() else 0
 
     return {
@@ -1279,6 +1289,8 @@ def build_stats(items: list[dict], statuses: list[dict], started: datetime, elap
             "urgent7": len(urgent),
             "always": len(always),
             "with_apply_url": sum(1 for it in items if it.get("apply_url")),
+            "with_deadline": sum(1 for it in items if it.get("deadline")),
+            "status": status_mix,
         },
         "sources": statuses,
         "elapsed_sec": round(elapsed, 2),
@@ -1464,6 +1476,14 @@ def main() -> int:
     raw_total = len(final_items)
     active = [it for it in final_items if it.get("dday") is None or it["dday"] >= 0]
     filtered_expired = raw_total - len(active) + prev_dropped
+
+    # 접수 상태 판정 — 마감일 보강(gov24 본문 신청기간 추출)과 (종료)·(접수마감) 표시 정리
+    status_counts = apply_curation(active, TODAY)
+    before_curation = len(active)
+    active = [it for it in active if is_active(it)]
+    filtered_closed = before_curation - len(active)
+    if filtered_closed:
+        print(f"  [curation] 접수 종료 공고 {filtered_closed}건 제외 · 상태 분포 {status_counts}", flush=True)
     merged = dedupe(active)
     merged.sort(key=lambda it: (
         0 if it.get("dday") is not None and it["dday"] <= 7 else 1,

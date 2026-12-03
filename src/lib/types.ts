@@ -59,6 +59,14 @@ export interface Policy {
   documents?: string
   keyword?: string
   category?: string
+  /** 정리 상태: open(접수 중) · always(상시) · unknown(마감일 미상) · closed(종료) */
+  status?: 'open' | 'always' | 'unknown' | 'closed'
+  /** 본문에서 추출한 마감일임을 표시 */
+  deadline_est?: boolean
+  /** 사업 운영 종료일(접수 마감과 구분) */
+  program_end?: string
+  /** 상세 본문 샤드 번호 (data/detail/NN.json) */
+  d?: number
 }
 
 export interface MetaSourceStatus {
