@@ -146,9 +146,9 @@ def decide(item: dict, today: date) -> dict:
             item["deadline_est"] = True
         else:
             item.pop("deadline_est", None)
-        if title_says_closed(title) and (deadline - today).days < 0:
-            status = "closed"
-        elif (deadline - today).days < 0:
+        # 제목에 (종료)·(접수 마감)이 붙은 공고는 기관이 스스로 마감을 표시한 것으로 본다.
+        # 마감일 필드가 남아 있어도 접수는 끝난 상태이므로 노출하지 않는다.
+        if title_says_closed(title) or (deadline - today).days < 0:
             status = "closed"
         else:
             status = "open"
