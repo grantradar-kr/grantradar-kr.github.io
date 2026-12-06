@@ -16,6 +16,8 @@ export interface LegalSection {
 
 export interface LegalDocument {
   title: string
+  /** 문서별 시행일 — 바뀐 문서만 갱신한다. 없으면 전체 시행일을 쓴다. */
+  updated?: string
   intro?: string
   sections: LegalSection[]
 }

@@ -49,7 +49,7 @@ function DocumentBody({ doc }: { doc: LegalDocument }) {
         </section>
       ))}
       <p className="mt-4 border-t border-slate-100 pt-2 text-[11.5px] leading-relaxed text-ink-400">
-        시행일 {LEGAL_UPDATED} · 문의 {LEGAL_CONTACT}
+        시행일 {doc.updated ?? LEGAL_UPDATED} · 문의 {LEGAL_CONTACT}
       </p>
     </>
   )
@@ -60,7 +60,7 @@ export default function LegalModal({ kind, onClose }: Props) {
   const doc = LEGAL_DOCS[kind]
   return (
     <Modal open onClose={onClose} size="md" label={doc.title}>
-      <ModalHeader title={doc.title} subtitle={`시행일 ${LEGAL_UPDATED} · 보조금 레이더`} onClose={onClose} />
+      <ModalHeader title={doc.title} subtitle={`시행일 ${doc.updated ?? LEGAL_UPDATED} · 보조금 레이더`} onClose={onClose} />
       <div className="max-h-[72vh] overflow-y-auto px-5 py-4">
         <DocumentBody doc={doc} />
       </div>

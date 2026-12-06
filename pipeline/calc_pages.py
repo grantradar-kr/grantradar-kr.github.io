@@ -7,6 +7,9 @@ build_content.py 가 page() 틀과 JSON-LD 를 붙여 public/calculators/*.html 
 """
 from __future__ import annotations
 
+import html
+from urllib.parse import quote
+
 CALC_CSS = """
 .calc{background:#fff;border:1px solid #e6ece9;border-radius:16px;padding:16px 18px;margin:18px 0}
 .calc h2{margin:0;font-size:15px;color:#0b1220}
@@ -650,6 +653,7 @@ CALC_META: dict[str, dict] = {
         "short": "연말정산 절세",
         "related_guides": ["year-end-tax-checklist", "card-deduction-guide", "monthly-rent-tax-credit"],
         "related_hubs": [("finance", "생활·금융·긴급복지"), ("housing", "주거 보조금 모음")],
+        "related_search": [("월세 지원 공고", "월세"), ("의료비 지원 공고", "의료비"), ("교육비·학자금 공고", "교육비")],
         "app": "#/calculators/year-end-tax",
         "updated": "2026-11-28",
         "features": [
@@ -667,6 +671,7 @@ CALC_META: dict[str, dict] = {
         "short": "중위소득 계산기",
         "related_guides": ["median-income", "housing-benefits"],
         "related_hubs": [("low-income", "저소득·생계 지원 모음"), ("youth", "청년 지원금 모음"), ("housing", "주거 보조금 모음")],
+        "related_search": [("기초생활·생계급여 공고", "기초생활"), ("주거급여 공고", "주거급여"), ("차상위·교육급여 공고", "차상위")],
         "app": "#/calculators/median-income",
     },
     "unemployment-benefit": {
@@ -678,6 +683,7 @@ CALC_META: dict[str, dict] = {
         "short": "실업급여 계산기",
         "related_guides": ["unemployment-benefit", "national-employment-support"],
         "related_hubs": [("employment", "취업·구직 보조금 모음"), ("finance", "생활·금융·긴급복지")],
+        "related_search": [("구직급여 공고", "구직급여"), ("국민취업지원제도 공고", "국민취업지원"), ("취업지원·일자리 공고", "취업지원")],
         "app": "#/calculators/unemployment-benefit",
     },
     "eitc": {
@@ -689,6 +695,7 @@ CALC_META: dict[str, dict] = {
         "short": "근로장려금 계산기",
         "related_guides": ["earned-income-tax-credit", "rejection-reasons"],
         "related_hubs": [("finance", "생활·금융·긴급복지"), ("self-employed", "자영업·소상공인 지원금")],
+        "related_search": [("근로장려금 공고", "근로장려금"), ("자녀장려금 공고", "자녀장려금"), ("아동수당·양육수당 공고", "아동수당")],
         "app": "#/calculators/eitc",
     },
     "monthly-rent": {
@@ -700,6 +707,7 @@ CALC_META: dict[str, dict] = {
         "short": "월세 세액공제",
         "related_guides": ["monthly-rent-tax-credit", "year-end-tax-refund"],
         "related_hubs": [("housing", "주거 보조금 모음"), ("finance", "생활·금융·긴급복지")],
+        "related_search": [("월세 지원 공고", "월세"), ("전세자금·전세대출 공고", "전세"), ("주거급여 공고", "주거급여")],
         "app": "#/calculators/monthly-rent",
     },
 }
@@ -972,6 +980,25 @@ def _calculator_form(slug: str) -> str:
 """
 
 
+def _search_html(meta: dict) -> str:
+    """계산 결과와 이어지는 공고를 앱의 검색 결과(#/browse?q=...)로 바로 연결한다."""
+    items = meta.get("related_search") or []
+    if not items:
+        return ""
+    links = "".join(
+        f'<a href="../index.html#/browse?q={quote(q)}">{html.escape(label)} →</a>'
+        for label, q in items
+    )
+    return (
+        '<section class="card"><h2>이 계산과 관련된 공고 바로 보기</h2>'
+        '<p class="meta">계산 결과와 이어지는 주제의 공고를 보조금 레이더 검색 결과로 바로 열어 줍니다. '
+        '회원가입 없이 열람할 수 있습니다.</p>'
+        f'<div class="hubnav">{links}</div>'
+        '<p class="note">검색은 공고 제목·요약·기관·분류에서 찾습니다. 태그는 자동 분류이므로 세부 자격은 공고 원문을 확인해 주세요.</p>'
+        "</section>"
+    )
+
+
 def _related_html(meta: dict) -> str:
     guides = "".join(
         f'<li><a href="../guides/{slug}.html">{GUIDE_TITLES.get(slug, slug)}</a></li>'
@@ -1109,7 +1136,7 @@ def calc_body(slug: str) -> str:
             "<p>2026년 세법개정안에는 2027년 귀속분부터 단독 2,600만 원·180만 원, 홑벌이 3,700만 원·310만 원, 맞벌이 5,200만 원·360만 원으로 소득상한과 최대 지급액을 올리는 내용이 담겨 있습니다. 국회 논의를 거치는 단계이므로 확정 전까지는 현행 기준으로 판단하세요.</p>"
         )
 
-    return "\n".join([head, form, mid, tail])
+    return "\n".join([head, form, _search_html(meta), mid, tail])
 
 
 def hub_body() -> str:

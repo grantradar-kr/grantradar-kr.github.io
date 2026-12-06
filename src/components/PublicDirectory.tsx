@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import PolicyCard from './PolicyCard'
 import AdSlot from './AdSlot'
 import GuideTeaser from './GuideTeaser'
@@ -15,6 +15,10 @@ interface Props {
   onToggleSave: (policyId: string) => void
   onOpenGuides: () => void
   onOpenGuide: (slug: string) => void
+  /** 계산기 결과에서 넘어오는 딥링크 검색값(#/browse?q=...) */
+  initialQuery?: string
+  initialDomain?: string
+  initialLife?: string
 }
 
 const NEUTRAL: Judgement = { score: 0, verdict: 'low', urgent: false, reasons: [], gaps: [] }
@@ -33,11 +37,26 @@ export default function PublicDirectory({
   onToggleSave,
   onOpenGuides,
   onOpenGuide,
+  initialQuery = '',
+  initialDomain = '',
+  initialLife = '',
 }: Props) {
-  const [domain, setDomain] = useState<DomainKey | 'all'>('all')
-  const [life, setLife] = useState<LifeStage | 'all'>('all')
-  const [query, setQuery] = useState('')
+  const domainKeys = DOMAINS.map((item) => item.key as string)
+  const lifeKeys = LIFE_STAGES.map((item) => item.key as string)
+  const domainFromHash = domainKeys.includes(initialDomain) ? (initialDomain as DomainKey) : 'all'
+  const lifeFromHash = lifeKeys.includes(initialLife) ? (initialLife as LifeStage) : 'all'
+  const [domain, setDomain] = useState<DomainKey | 'all'>(domainFromHash)
+  const [life, setLife] = useState<LifeStage | 'all'>(lifeFromHash)
+  const [query, setQuery] = useState(initialQuery)
   const [visible, setVisible] = useState(24)
+
+  // 딥링크가 바뀌면(계산기에서 다른 검색으로 이동) 목록 필터를 그 값으로 맞춘다.
+  useEffect(() => {
+    setQuery(initialQuery)
+    setDomain(domainFromHash)
+    setLife(lifeFromHash)
+    setVisible(24)
+  }, [initialQuery, initialDomain, initialLife])
 
   const domainCounts = useMemo(() => {
     const counts: Record<string, number> = {}

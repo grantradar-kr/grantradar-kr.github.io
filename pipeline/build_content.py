@@ -1935,6 +1935,7 @@ def about_page(site: dict, guides: list[dict], updated: str) -> str:
 
 
 def legal_page(doc: dict, label: str, updated: str) -> str:
+    doc_updated = doc.get("updated") or updated
     parts = [f'<p class="cat">{esc(label)}</p>', f'<h1>{esc(doc.get("title", label))}</h1>']
     if doc.get("intro"):
         parts.append(f'<p class="note">{inline(doc["intro"])}</p>')
@@ -1951,7 +1952,7 @@ def legal_page(doc: dict, label: str, updated: str) -> str:
             elif block.get("text"):
                 blocks.append(f"<p>{inline(block['text'])}</p>")
         parts.append(f'<section><h2>{esc(section["title"])}</h2>{"".join(blocks)}</section>')
-    parts.append(f'<p class="meta">시행일 {esc(updated)} · 문의 {CONTACT}</p>')
+    parts.append(f'<p class="meta">시행일 {esc(doc_updated)} · 문의 {CONTACT}</p>')
     return page(
         f'{esc(doc.get("title", label))} | {BRAND}',
         f"{BRAND} {label} — 수집 항목, 광고·제3자 쿠키, 이용자 권리, 문의처를 안내합니다.",

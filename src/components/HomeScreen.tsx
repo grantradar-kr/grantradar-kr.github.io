@@ -80,12 +80,12 @@ export default function HomeScreen({
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-800 via-brand-700 to-brand-600 px-5 py-5 text-white shadow-card">
         <div className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full border border-white/15" />
         <div className="pointer-events-none absolute -right-4 -top-10 h-32 w-32 rounded-full border border-white/10" />
-        <p className="text-[11.5px] font-bold uppercase tracking-[0.18em] text-brand-100">Live · 매일 자동 업데이트</p>
+        <p className="text-[11.5px] font-bold uppercase tracking-[0.18em] text-brand-100">매일 2회 업데이트 · 06:00 · 18:00</p>
         <h1 className="mt-1.5 text-[21px] font-extrabold leading-snug tracking-tight">
           {profile.done ? '내 조건에 맞는 보조금을 찾았어요' : '내가 받을 수 있는 보조금, 30초면 찾습니다'}
         </h1>
         <p className="mt-1 text-[12.5px] leading-relaxed text-brand-50/90">
-          온통청년 · 복지로 · 기업마당 · K-Startup 공고 {meta ? meta.total.toLocaleString() : '—'}건을 실시간으로 비교했어요.
+          온통청년 · 복지로 · 기업마당 · K-Startup 공고 {meta ? meta.total.toLocaleString() : '—'}건을 지금 내 조건과 비교했어요.
         </p>
 
         <div className="mt-4 grid grid-cols-3 gap-2">

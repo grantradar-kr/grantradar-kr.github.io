@@ -122,11 +122,86 @@ const RELATED: Record<CalcKey, { slug: string; title: string }[]> = {
   ],
 }
 
+type SearchFilter = { q?: string; domain?: string; life?: string }
+
+/** 계산기별로 결과와 이어지는 공고 검색어 — 실제 공고 데이터의 제목·요약·기관·분류에서 걸린다. */
+const POLICY_SEARCH: Record<CalcKey, { label: string; q: string }[]> = {
+  'median-income': [
+    { label: '기초생활·생계급여', q: '기초생활' },
+    { label: '주거급여', q: '주거급여' },
+    { label: '차상위·교육급여', q: '차상위' },
+  ],
+  'unemployment-benefit': [
+    { label: '구직급여', q: '구직급여' },
+    { label: '국민취업지원제도', q: '국민취업지원' },
+    { label: '취업지원·일자리', q: '취업지원' },
+  ],
+  eitc: [
+    { label: '근로장려금', q: '근로장려금' },
+    { label: '자녀장려금', q: '자녀장려금' },
+    { label: '아동수당·양육수당', q: '아동수당' },
+  ],
+  'monthly-rent': [
+    { label: '월세 지원', q: '월세' },
+    { label: '전세자금·전세대출', q: '전세' },
+    { label: '주거급여', q: '주거급여' },
+  ],
+  'year-end-tax': [
+    { label: '월세 지원', q: '월세' },
+    { label: '의료비 지원', q: '의료비' },
+    { label: '교육비·학자금', q: '교육비' },
+  ],
+}
+
+/** 기준중위소득 판정 결과의 급여 이름을 실제 공고 검색어로 바꾼다. */
+const BENEFIT_QUERY: Record<string, string> = {
+  '생계급여': '생계급여',
+  '의료급여': '의료급여',
+  '주거급여': '주거급여',
+  '교육급여·차상위': '차상위',
+  '국민취업지원·청년월세': '청년월세',
+  '중위 100%': '기초생활',
+}
+
+function PolicySearchLinks({
+  calc,
+  onOpenSearch,
+  first,
+}: {
+  calc: CalcKey
+  onOpenSearch: (filter: SearchFilter) => void
+  first?: { label: string; q: string }
+}) {
+  const items = first ? [first, ...POLICY_SEARCH[calc]] : POLICY_SEARCH[calc]
+  const unique = items.filter((item, index) => items.findIndex((other) => other.q === item.q) === index)
+  return (
+    <div className="mt-3 rounded-xl bg-white px-3 py-2.5 ring-1 ring-brand-100">
+      <p className="text-[10.5px] font-extrabold text-ink-800">🔎 이 계산과 관련된 공고 바로 보기</p>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        {unique.map((item) => (
+          <button
+            key={item.q}
+            type="button"
+            onClick={() => onOpenSearch({ q: item.q })}
+            className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-800 ring-1 ring-brand-100 hover:bg-brand-100"
+          >
+            {item.label} →
+          </button>
+        ))}
+      </div>
+      <p className="mt-1.5 text-[10px] leading-snug text-ink-300">
+        보조금 레이더 전체 공고를 검색어로 걸러 바로 보여줍니다. 회원가입 없이 열람할 수 있습니다.
+      </p>
+    </div>
+  )
+}
+
 interface Props {
   initial?: CalcKey
   onSelect: (key: CalcKey | null) => void
   onOpenGuide: (slug: string) => void
   onGoHome: () => void
+  onOpenSearch: (filter: SearchFilter) => void
   onToast?: (message: string) => void
 }
 
@@ -220,7 +295,15 @@ function Links({ calc, onOpenGuide, onGoHome }: { calc: CalcKey; onOpenGuide: (s
 }
 
 /* ------------------------------------------------------------------ 1) 기준중위소득 */
-function MedianCalculator({ onOpenGuide, onGoHome }: { onOpenGuide: (slug: string) => void; onGoHome: () => void }) {
+function MedianCalculator({
+  onOpenGuide,
+  onGoHome,
+  onOpenSearch,
+}: {
+  onOpenGuide: (slug: string) => void
+  onGoHome: () => void
+  onOpenSearch: (filter: SearchFilter) => void
+}) {
   const [household, setHousehold] = useState('3')
   const [income, setIncome] = useState('3000000')
   const [asset, setAsset] = useState('')
@@ -238,6 +321,7 @@ function MedianCalculator({ onOpenGuide, onGoHome }: { onOpenGuide: (slug: strin
   )
 
   const verdict = result.rows.filter((row) => row.pct <= 100).filter((row) => row.pass)
+  const verdictQuery = verdict.length ? (BENEFIT_QUERY[verdict[0].label] ?? '기초생활') : '기초생활'
 
   return (
     <section className="card px-4 py-4">
@@ -314,6 +398,12 @@ function MedianCalculator({ onOpenGuide, onGoHome }: { onOpenGuide: (slug: strin
             ? `이 소득·재산이면 ${verdict.map((row) => row.label).join(' · ')} 기준선 안에 들어옵니다. 실제 판정은 소득인정액을 정밀 계산해 이뤄집니다.`
             : '중위 100% 기준선도 넘습니다. 청년·다자녀·사업자용 완화 기준이 있는지 공고문에서 확인해 보세요.'}
         </p>
+
+        <PolicySearchLinks
+          calc="median-income"
+          onOpenSearch={onOpenSearch}
+          first={{ label: verdict.length ? `${verdict[0].label} 공고` : '기초생활 공고', q: verdictQuery }}
+        />
       </ResultBox>
 
       <p className="mt-2 text-[10.5px] leading-relaxed text-ink-400">
@@ -329,7 +419,15 @@ function MedianCalculator({ onOpenGuide, onGoHome }: { onOpenGuide: (slug: strin
 }
 
 /* ------------------------------------------------------------------ 2) 실업급여 */
-function UnemploymentCalculator({ onOpenGuide, onGoHome }: { onOpenGuide: (slug: string) => void; onGoHome: () => void }) {
+function UnemploymentCalculator({
+  onOpenGuide,
+  onGoHome,
+  onOpenSearch,
+}: {
+  onOpenGuide: (slug: string) => void
+  onGoHome: () => void
+  onOpenSearch: (filter: SearchFilter) => void
+}) {
   const [wage, setWage] = useState('3000000')
   const [age, setAge] = useState('34')
   const [band, setBand] = useState<InsuredBand>('3to5')
@@ -424,6 +522,8 @@ function UnemploymentCalculator({ onOpenGuide, onGoHome }: { onOpenGuide: (slug:
           <p>· 실제 지급은 실업인정(1~4주 단위)마다 이뤄지고, 7일 대기기간과 미인정일은 빠집니다.</p>
           <p>· 수급기간은 이직일 다음 날부터 12개월입니다. 남은 일수가 있어도 12개월이 지나면 지급되지 않습니다.</p>
         </div>
+
+        <PolicySearchLinks calc="unemployment-benefit" onOpenSearch={onOpenSearch} />
       </ResultBox>
 
       <p className="mt-2 text-[10.5px] leading-relaxed text-ink-400">
@@ -438,7 +538,15 @@ function UnemploymentCalculator({ onOpenGuide, onGoHome }: { onOpenGuide: (slug:
 }
 
 /* ------------------------------------------------------------------ 3) 근로·자녀장려금 */
-function EitcCalculator({ onOpenGuide, onGoHome }: { onOpenGuide: (slug: string) => void; onGoHome: () => void }) {
+function EitcCalculator({
+  onOpenGuide,
+  onGoHome,
+  onOpenSearch,
+}: {
+  onOpenGuide: (slug: string) => void
+  onGoHome: () => void
+  onOpenSearch: (filter: SearchFilter) => void
+}) {
   const [household, setHousehold] = useState<EitcHousehold>('singleEarner')
   const [income, setIncome] = useState('20000000')
   const [children, setChildren] = useState('1')
@@ -531,6 +639,8 @@ function EitcCalculator({ onOpenGuide, onGoHome }: { onOpenGuide: (slug: string)
               ? `총급여가 소득상한(${manwon(result.incomeCap)})을 넘어 근로장려금은 0원입니다. 자녀장려금은 총소득 7,000만 원 미만이면 별도로 받을 수 있습니다.`
               : `자녀장려금은 총소득 7,000만 원 미만이면 근로장려금과 별개로 지급됩니다(자녀 1인당 ${won(CHILD_CREDIT.minPerChild)}~${won(CHILD_CREDIT.maxPerChild)}).`}
         </p>
+
+        <PolicySearchLinks calc="eitc" onOpenSearch={onOpenSearch} />
       </ResultBox>
 
       <p className="mt-2 text-[10.5px] leading-relaxed text-ink-400">
@@ -546,7 +656,15 @@ function EitcCalculator({ onOpenGuide, onGoHome }: { onOpenGuide: (slug: string)
 }
 
 /* ------------------------------------------------------------------ 4) 월세 세액공제 */
-function RentCalculator({ onOpenGuide, onGoHome }: { onOpenGuide: (slug: string) => void; onGoHome: () => void }) {
+function RentCalculator({
+  onOpenGuide,
+  onGoHome,
+  onOpenSearch,
+}: {
+  onOpenGuide: (slug: string) => void
+  onGoHome: () => void
+  onOpenSearch: (filter: SearchFilter) => void
+}) {
   const [salary, setSalary] = useState('48000000')
   const [rent, setRent] = useState('700000')
   const [months, setMonths] = useState('12')
@@ -621,6 +739,12 @@ function RentCalculator({ onOpenGuide, onGoHome }: { onOpenGuide: (slug: string)
               ? `표준세액공제(13만 원)보다 ${won(result.credit - RENT_CREDIT.standardCredit)} 유리합니다. 다만 결정세액이 ${won(result.credit)}보다 적으면 그만큼만 공제됩니다.`
               : '공제액이 표준세액공제 13만 원보다 적습니다. 특별세액공제를 포기하고 표준세액공제를 받는 편이 유리할 수 있습니다.'}
         </p>
+
+        <PolicySearchLinks
+          calc="monthly-rent"
+          onOpenSearch={onOpenSearch}
+          first={result.overIncome ? { label: '전세자금·전세대출 공고', q: '전세' } : undefined}
+        />
       </ResultBox>
 
       <p className="mt-2 text-[10.5px] leading-relaxed text-ink-400">
@@ -639,10 +763,12 @@ function YearEndSimulator({
   onOpenGuide,
   onGoHome,
   onSelect,
+  onOpenSearch,
 }: {
   onOpenGuide: (slug: string) => void
   onGoHome: () => void
   onSelect: (key: CalcKey | null) => void
+  onOpenSearch: (filter: SearchFilter) => void
 }) {
   const [gross, setGross] = useState('48000000')
   const [dependents, setDependents] = useState('0')
@@ -900,6 +1026,12 @@ function YearEndSimulator({
           절세액은 공제를 하나도 챙기지 않았을 때와 비교한 소득세 + 지방소득세 감소분입니다. 실제 환급액은 회사가 원천징수한
           세액과 최종 결정세액의 차이로 확정됩니다.
         </p>
+
+        <PolicySearchLinks
+          calc="year-end-tax"
+          onOpenSearch={onOpenSearch}
+          first={num(rentMonthly) > 0 ? { label: '월세 지원 공고', q: '월세' } : num(medical) > 0 ? { label: '의료비 지원 공고', q: '의료비' } : undefined}
+        />
       </ResultBox>
 
       <p className="mt-2 text-[10.5px] leading-relaxed text-ink-400">
@@ -914,7 +1046,7 @@ function YearEndSimulator({
 }
 
 /* ------------------------------------------------------------------ 목록·라우팅 */
-export default function CalculatorsScreen({ initial, onSelect, onOpenGuide, onGoHome }: Props) {
+export default function CalculatorsScreen({ initial, onSelect, onOpenGuide, onGoHome, onOpenSearch }: Props) {
   const active: CalcKey | null = initial ?? null
 
   if (active) {
@@ -935,13 +1067,17 @@ export default function CalculatorsScreen({ initial, onSelect, onOpenGuide, onGo
             </button>
           ))}
         </div>
-        {active === 'median-income' ? <MedianCalculator onOpenGuide={onOpenGuide} onGoHome={onGoHome} /> : null}
-        {active === 'year-end-tax' ? (
-          <YearEndSimulator onOpenGuide={onOpenGuide} onGoHome={onGoHome} onSelect={onSelect} />
+        {active === 'median-income' ? (
+          <MedianCalculator onOpenGuide={onOpenGuide} onGoHome={onGoHome} onOpenSearch={onOpenSearch} />
         ) : null}
-        {active === 'unemployment-benefit' ? <UnemploymentCalculator onOpenGuide={onOpenGuide} onGoHome={onGoHome} /> : null}
-        {active === 'eitc' ? <EitcCalculator onOpenGuide={onOpenGuide} onGoHome={onGoHome} /> : null}
-        {active === 'monthly-rent' ? <RentCalculator onOpenGuide={onOpenGuide} onGoHome={onGoHome} /> : null}
+        {active === 'year-end-tax' ? (
+          <YearEndSimulator onOpenGuide={onOpenGuide} onGoHome={onGoHome} onSelect={onSelect} onOpenSearch={onOpenSearch} />
+        ) : null}
+        {active === 'unemployment-benefit' ? (
+          <UnemploymentCalculator onOpenGuide={onOpenGuide} onGoHome={onGoHome} onOpenSearch={onOpenSearch} />
+        ) : null}
+        {active === 'eitc' ? <EitcCalculator onOpenGuide={onOpenGuide} onGoHome={onGoHome} onOpenSearch={onOpenSearch} /> : null}
+        {active === 'monthly-rent' ? <RentCalculator onOpenGuide={onOpenGuide} onGoHome={onGoHome} onOpenSearch={onOpenSearch} /> : null}
         <p className="text-[10.5px] text-ink-300">기준 확인일 {CALC_UPDATED} · 보조금 레이더 편집</p>
         <AdSlot label="광고" />
       </div>

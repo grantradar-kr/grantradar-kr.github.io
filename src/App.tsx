@@ -43,26 +43,47 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-function parseHash(): { route: Route; policyId: string | null; guideSlug: string | null; calcKey: CalcKey | null; openOnboarding: boolean } {
+interface BrowseFilter {
+  q: string
+  domain: string
+  life: string
+}
+
+function parseHash(): {
+  route: Route
+  policyId: string | null
+  guideSlug: string | null
+  calcKey: CalcKey | null
+  openOnboarding: boolean
+  browse: BrowseFilter
+} {
   const raw = window.location.hash.replace(/^#\/?/, '')
-  const [head, ...rest] = raw.split('/')
+  const [pathPart, queryPart] = raw.split('?')
+  const [head, ...rest] = pathPart.split('/')
+  // #/browse?q=월세&domain=housing&life=youth — 계산기 결과에서 넘어오는 검색·필터 딥링크
+  const params = new URLSearchParams(queryPart ?? '')
+  const browse: BrowseFilter = {
+    q: params.get('q') ?? '',
+    domain: params.get('domain') ?? '',
+    life: params.get('life') ?? '',
+  }
   if (head === 'policy' && rest.length)
-    return { route: 'home', policyId: decodeURIComponent(rest.join('/')), guideSlug: null, calcKey: null, openOnboarding: false }
+    return { route: 'home', policyId: decodeURIComponent(rest.join('/')), guideSlug: null, calcKey: null, openOnboarding: false, browse }
   if (head === 'onboarding')
-    return { route: 'home', policyId: null, guideSlug: null, calcKey: null, openOnboarding: true }
+    return { route: 'home', policyId: null, guideSlug: null, calcKey: null, openOnboarding: true, browse }
   if (head === 'guides') {
     const slug = rest.length ? decodeURIComponent(rest.join('/')) : null
-    return { route: 'guides', policyId: null, guideSlug: slug, calcKey: null, openOnboarding: false }
+    return { route: 'guides', policyId: null, guideSlug: slug, calcKey: null, openOnboarding: false, browse }
   }
   if (head === 'calculators') {
     const slug = rest.length ? decodeURIComponent(rest.join('/')) : ''
     const match = CALCULATORS.find((item) => item.key === slug)
-    return { route: 'calculators', policyId: null, guideSlug: null, calcKey: match ? match.key : null, openOnboarding: false }
+    return { route: 'calculators', policyId: null, guideSlug: null, calcKey: match ? match.key : null, openOnboarding: false, browse }
   }
-  if (head === 'about') return { route: 'about', policyId: null, guideSlug: null, calcKey: null, openOnboarding: false }
+  if (head === 'about') return { route: 'about', policyId: null, guideSlug: null, calcKey: null, openOnboarding: false, browse }
   if (head === 'browse' || head === 'saved' || head === 'settings')
-    return { route: head, policyId: null, guideSlug: null, calcKey: null, openOnboarding: false }
-  return { route: 'home', policyId: null, guideSlug: null, calcKey: null, openOnboarding: false }
+    return { route: head, policyId: null, guideSlug: null, calcKey: null, openOnboarding: false, browse }
+  return { route: 'home', policyId: null, guideSlug: null, calcKey: null, openOnboarding: false, browse }
 }
 
 export default function App() {
@@ -80,6 +101,7 @@ export default function App() {
   const [detailExtra, setDetailExtra] = useState<Partial<Policy> | null>(null)
   const [guideSlug, setGuideSlug] = useState<string | null>(() => parseHash().guideSlug)
   const [calcKey, setCalcKey] = useState<CalcKey | null>(() => parseHash().calcKey)
+  const [browseFilter, setBrowseFilter] = useState<BrowseFilter>(() => parseHash().browse)
 
   const [showOnboarding, setShowOnboarding] = useState(() => parseHash().openOnboarding)
   const [showAuth, setShowAuth] = useState(false)
@@ -132,6 +154,7 @@ export default function App() {
       }
       setGuideSlug(parsed.guideSlug)
       setCalcKey(parsed.calcKey)
+      setBrowseFilter(parsed.browse)
       setDetailId(parsed.policyId)
       // #/onboarding — 정적 페이지의 '보조금 찾기' 링크가 조건 선택 창을 바로 띄운다
       if (parsed.openOnboarding) setShowOnboarding(true)
@@ -233,6 +256,23 @@ export default function App() {
     window.location.hash = key ? `#/calculators/${key}` : '#/calculators'
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
+
+  /** 계산기 결과에서 전체 공고로 이동 — 해시에 검색 조건을 실어 보낸다(#/browse?q=...) */
+  const openBrowseSearch = useCallback((filter: { q?: string; domain?: string; life?: string }) => {
+    const params = new URLSearchParams()
+    if (filter.q) params.set('q', filter.q)
+    if (filter.domain) params.set('domain', filter.domain)
+    if (filter.life) params.set('life', filter.life)
+    routeRef.current = 'browse'
+    setRoute('browse')
+    setDetailId(null)
+    setGuideSlug(null)
+    setCalcKey(null)
+    setBrowseFilter({ q: filter.q ?? '', domain: filter.domain ?? '', life: filter.life ?? '' })
+    const queryString = params.toString()
+    window.location.hash = queryString ? `#/browse?${queryString}` : '#/browse'
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
 
   const openGuide = (slug: string) => {
     routeRef.current = 'guides'
@@ -363,6 +403,9 @@ export default function App() {
             meta={meta}
             loading={loading}
             savedIds={savedIds}
+            initialQuery={browseFilter.q}
+            initialDomain={browseFilter.domain}
+            initialLife={browseFilter.life}
             onOpenPolicy={openPolicy}
             onToggleSave={handleToggleSave}
             onOpenGuides={() => navigate('guides')}
@@ -383,6 +426,7 @@ export default function App() {
             onSelect={openCalculator}
             onOpenGuide={openGuide}
             onGoHome={() => navigate('home')}
+            onOpenSearch={openBrowseSearch}
             onToast={notify}
           />
         ) : route === 'guides' ? (
