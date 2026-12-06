@@ -1,8 +1,8 @@
 {
  "app": "보조금 레이더",
  "app_en": "GrantRadar KR",
- "generated_at": "2026-12-06T06:49:27+09:00",
- "started_at": "2026-12-06T06:36:54+09:00",
+ "generated_at": "2026-12-06T18:59:28+09:00",
+ "started_at": "2026-12-06T18:45:17+09:00",
  "today": "2026-12-06",
  "total": 16948,
  "raw_total": 20692,
@@ -25,12 +25,12 @@
   "life_stages": {
    "youth": 3939,
    "infant": 3578,
-   "student": 3350,
+   "student": 3351,
    "senior": 2799,
    "middle": 930
   },
   "jobs": {
-   "student": 2151,
+   "student": 2152,
    "jobseeker": 1893,
    "self_employed": 1449,
    "employee": 1006,
@@ -50,7 +50,7 @@
   },
   "domains": {
    "finance": 9220,
-   "education": 3902,
+   "education": 3903,
    "medical": 3737,
    "employment": 2985,
    "childcare": 2807,
@@ -59,8 +59,8 @@
    "housing": 1609
   },
   "regions": {
-   "전국": 3140,
-   "경기": 1838,
+   "전국": 3139,
+   "경기": 1839,
    "전남": 1716,
    "서울": 1311,
    "충남": 1151,
@@ -80,7 +80,7 @@
   }
  },
  "counts": {
-  "urgent7": 97,
+  "urgent7": 96,
   "always": 14416,
   "with_apply_url": 1940,
   "with_deadline": 566,
@@ -96,38 +96,38 @@
    "ok": true,
    "count": 4000,
    "cached": false,
-   "elapsed_sec": 35.25
+   "elapsed_sec": 38.86
   },
   {
    "source": "bokjiro",
    "ok": true,
    "count": 5629,
    "cached": false,
-   "elapsed_sec": 616.02
+   "elapsed_sec": 703.03
   },
   {
    "source": "bizinfo",
    "ok": true,
    "count": 120,
    "cached": false,
-   "elapsed_sec": 24.7
+   "elapsed_sec": 25.65
   },
   {
    "source": "kstartup",
    "ok": true,
    "count": 45,
    "cached": false,
-   "elapsed_sec": 5.47
+   "elapsed_sec": 5.53
   },
   {
    "source": "gov24",
    "ok": true,
    "count": 10898,
    "cached": false,
-   "elapsed_sec": 70.52
+   "elapsed_sec": 76.37
   }
  ],
- "elapsed_sec": 753.23,
- "data_bytes": 13717693,
+ "elapsed_sec": 850.92,
+ "data_bytes": 13717803,
  "license": "공공데이터포털·온통청년·복지로·기업마당·K-Startup 공개 데이터 기반 (민간 정보 매칭 서비스)"
 }
