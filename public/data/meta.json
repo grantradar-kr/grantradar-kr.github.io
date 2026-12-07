@@ -1,18 +1,18 @@
 {
  "app": "보조금 레이더",
  "app_en": "GrantRadar KR",
- "generated_at": "2026-12-07T19:12:00+09:00",
- "started_at": "2026-12-07T19:06:16+09:00",
- "today": "2026-12-07",
- "total": 16948,
- "raw_total": 19399,
- "expired_filtered": 2183,
+ "generated_at": "2026-12-08T06:59:40+09:00",
+ "started_at": "2026-12-08T06:47:40+09:00",
+ "today": "2026-12-08",
+ "total": 16939,
+ "raw_total": 20686,
+ "expired_filtered": 2188,
  "by_source": {
+  "kstartup": 44,
   "bizinfo": 120,
-  "youthcenter": 2256,
-  "kstartup": 43,
-  "gov24": 10193,
-  "bokjiro": 4336
+  "youthcenter": 2255,
+  "gov24": 10188,
+  "bokjiro": 4332
  },
  "source_labels": {
   "youthcenter": "온통청년",
@@ -23,71 +23,71 @@
  },
  "distributions": {
   "life_stages": {
-   "youth": 3939,
-   "infant": 3578,
-   "student": 3354,
-   "senior": 2799,
-   "middle": 930
+   "youth": 3931,
+   "infant": 3576,
+   "student": 3353,
+   "senior": 2797,
+   "middle": 927
   },
   "jobs": {
-   "student": 2155,
-   "jobseeker": 1893,
-   "self_employed": 1448,
+   "student": 2154,
+   "jobseeker": 1892,
+   "self_employed": 1455,
    "employee": 1006,
-   "pre_founder": 809,
+   "pre_founder": 806,
    "artist": 736,
    "freelancer": 637
   },
   "households": {
-   "low_income": 3881,
-   "married": 3454,
-   "disabled": 3305,
-   "single": 2469,
-   "pregnant": 1805,
-   "single_parent": 1225,
+   "low_income": 3880,
+   "married": 3453,
+   "disabled": 3302,
+   "single": 2468,
+   "pregnant": 1803,
+   "single_parent": 1224,
    "multi_child": 941,
    "homeless": 657
   },
   "domains": {
-   "finance": 9220,
-   "education": 3904,
-   "medical": 3737,
-   "employment": 2985,
-   "childcare": 2807,
-   "senior_welfare": 2526,
-   "business": 2069,
+   "finance": 9211,
+   "education": 3903,
+   "medical": 3735,
+   "employment": 2987,
+   "childcare": 2805,
+   "senior_welfare": 2524,
+   "business": 2070,
    "housing": 1609
   },
   "regions": {
-   "전국": 3137,
-   "경기": 1839,
+   "전국": 3139,
+   "경기": 1835,
    "전남": 1716,
    "서울": 1311,
    "충남": 1151,
    "경북": 1141,
-   "경남": 1133,
+   "경남": 1132,
    "전북": 1050,
-   "강원": 835,
+   "강원": 833,
    "충북": 833,
    "인천": 645,
-   "부산": 625,
-   "울산": 440,
+   "부산": 624,
+   "울산": 439,
    "대구": 396,
-   "제주": 361,
+   "제주": 359,
    "대전": 202,
    "세종": 170,
    "광주": 148
   }
  },
  "counts": {
-  "urgent7": 103,
-  "always": 14416,
-  "with_apply_url": 1940,
-  "with_deadline": 566,
+  "urgent7": 111,
+  "always": 14408,
+  "with_apply_url": 1939,
+  "with_deadline": 563,
   "status": {
-   "open": 566,
-   "unknown": 1966,
-   "always": 14416
+   "open": 563,
+   "unknown": 1968,
+   "always": 14408
   }
  },
  "sources": [
@@ -96,51 +96,38 @@
    "ok": true,
    "count": 4000,
    "cached": false,
-   "elapsed_sec": 39.04
+   "elapsed_sec": 33.4
   },
   {
    "source": "bokjiro",
-   "ok": false,
-   "count": 4336,
+   "ok": true,
+   "count": 5629,
    "cached": false,
-   "error": "URLError: <urlopen error timed out>",
-   "elapsed_sec": 125.84,
-   "fallback_used": true,
-   "live_count": 0,
-   "merged_from_previous": 4336,
-   "fallback_reason": "직전 정상 4336건 대비 0건(0%) 급감 → 기존 유효 공고 4336건 병합"
+   "elapsed_sec": 589.05
   },
   {
    "source": "bizinfo",
-   "ok": false,
+   "ok": true,
    "count": 120,
    "cached": false,
-   "elapsed_sec": 95.51,
-   "had_error": true,
-   "partial": true,
-   "error_page": 1,
-   "error": "URLError: <urlopen error timed out>",
-   "fallback_used": true,
-   "live_count": 0,
-   "merged_from_previous": 120,
-   "fallback_reason": "직전 정상 120건 대비 0건(0%) 급감 · 페이지 오류(1p: URLError: <urlopen error timed out>)로 조기 종료 → 기존 유효 공고 120건 병합"
+   "elapsed_sec": 23.05
   },
   {
    "source": "kstartup",
    "ok": true,
    "count": 45,
    "cached": false,
-   "elapsed_sec": 6.83
+   "elapsed_sec": 4.61
   },
   {
    "source": "gov24",
    "ok": true,
-   "count": 10898,
+   "count": 10892,
    "cached": false,
-   "elapsed_sec": 75.28
+   "elapsed_sec": 68.33
   }
  ],
- "elapsed_sec": 343.7,
- "data_bytes": 13717472,
+ "elapsed_sec": 719.69,
+ "data_bytes": 13711172,
  "license": "공공데이터포털·온통청년·복지로·기업마당·K-Startup 공개 데이터 기반 (민간 정보 매칭 서비스)"
 }
