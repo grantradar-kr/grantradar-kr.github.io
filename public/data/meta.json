@@ -1,12 +1,12 @@
 {
  "app": "보조금 레이더",
  "app_en": "GrantRadar KR",
- "generated_at": "2026-12-12T07:10:48+09:00",
- "started_at": "2026-12-12T06:55:07+09:00",
+ "generated_at": "2026-12-12T19:23:39+09:00",
+ "started_at": "2026-12-12T19:10:12+09:00",
  "today": "2026-12-12",
  "total": 16910,
  "raw_total": 20668,
- "expired_filtered": 2218,
+ "expired_filtered": 2194,
  "by_source": {
   "gov24": 10170,
   "youthcenter": 2243,
@@ -96,38 +96,38 @@
    "ok": true,
    "count": 4000,
    "cached": false,
-   "elapsed_sec": 44.85
+   "elapsed_sec": 36.24
   },
   {
    "source": "bokjiro",
    "ok": true,
    "count": 5630,
    "cached": false,
-   "elapsed_sec": 758.17
+   "elapsed_sec": 667.03
   },
   {
    "source": "bizinfo",
    "ok": true,
    "count": 120,
    "cached": false,
-   "elapsed_sec": 31.88
+   "elapsed_sec": 23.67
   },
   {
    "source": "kstartup",
    "ok": true,
    "count": 45,
    "cached": false,
-   "elapsed_sec": 6.69
+   "elapsed_sec": 5.52
   },
   {
    "source": "gov24",
    "ok": true,
    "count": 10873,
    "cached": false,
-   "elapsed_sec": 97.46
+   "elapsed_sec": 72.76
   }
  ],
- "elapsed_sec": 940.26,
+ "elapsed_sec": 806.57,
  "data_bytes": 13674906,
  "license": "공공데이터포털·온통청년·복지로·기업마당·K-Startup 공개 데이터 기반 (민간 정보 매칭 서비스)"
 }
