@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>마감 알림 신청 | 보조금 레이더</title>
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;background:#0f1b2d;color:#fff}
+  .wrap{max-width:560px;margin:0 auto;padding:32px 20px 48px}
+  h1{font-size:26px;line-height:1.35;margin:0 0 12px}
+  p{color:#c7d2e0;line-height:1.6}
+  label{display:block;margin:20px 0 8px;font-weight:700}
+  select,input[type=email]{width:100%;box-sizing:border-box;padding:13px;border-radius:10px;border:1px solid #35506f;background:#16283f;color:#fff;font-size:16px}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .checks label{font-weight:400;margin:0;background:#16283f;border:1px solid #35506f;border-radius:10px;padding:10px}
+  button{width:100%;margin-top:24px;padding:15px;border:0;border-radius:12px;background:#4da3ff;color:#fff;font-size:17px;font-weight:800;cursor:pointer}
+  button:disabled{opacity:.6}
+  .notice{font-size:13px;color:#93a7bd;margin-top:18px;line-height:1.6}
+  .notice a{color:#8ec5ff;text-decoration:underline}
+  .ok{display:none;background:#123524;border:1px solid #2f7d52;border-radius:12px;padding:16px;margin-top:20px;line-height:1.6}
+  .err{display:none;background:#3a1720;border:1px solid #8a3049;border-radius:12px;padding:16px;margin-top:20px;line-height:1.6}
+  .hp{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>내 지역 지원금, 마감 전에 알려드릴게요</h1>
+  <p>지역과 관심 분야에 맞는 정부·지자체 지원금 중 마감이 가까운 공고를 골라 알려드립니다. 무료이며, 광고성 메일을 매일 보내지 않습니다. 최종 신청 자격은 공식 공고 원문에서 확인해 주세요.</p>
+
+  <form id="alertForm">
+    <label for="region">지역</label>
+    <select id="region" name="region" required>
+      <option value="">선택해 주세요</option>
+      <option>서울</option><option>경기</option><option>인천</option><option>부산</option>
+      <option>대구</option><option>광주</option><option>대전</option><option>울산</option>
+      <option>세종</option><option>강원</option><option>충북</option><option>충남</option>
+      <option>전북</option><option>전남</option><option>경북</option><option>경남</option>
+      <option>제주</option><option>전국</option>
+    </select>
+
+    <label>관심 분야 (복수 선택)</label>
+    <div class="checks" id="fields">
+      <label><input type="checkbox" value="청년·학생"> 청년·학생</label>
+      <label><input type="checkbox" value="소상공인·자영업"> 소상공인·자영업</label>
+      <label><input type="checkbox" value="출산·육아"> 출산·육아</label>
+      <label><input type="checkbox" value="주거·전세"> 주거·전세</label>
+      <label><input type="checkbox" value="어르신·건강"> 어르신·건강</label>
+      <label><input type="checkbox" value="장애인·복지"> 장애인·복지</label>
+      <label><input type="checkbox" value="창업·기업"> 창업·기업</label>
+      <label><input type="checkbox" value="고용·실업"> 고용·실업</label>
+      <label><input type="checkbox" value="에너지·생활비"> 에너지·생활비</label>
+    </div>
+
+    <label for="email">이메일 주소</label>
+    <input id="email" name="email" type="email" required placeholder="example@email.com" autocomplete="email">
+
+    <label style="font-weight:400"><input id="agree" type="checkbox" required> 마감 알림 수신과 개인정보 수집·이용에 동의합니다.</label>
+
+    <input class="hp" type="text" id="website" tabindex="-1" autocomplete="off">
+    <button id="submitBtn" type="submit">마감 알림 신청하기</button>
+  </form>
+
+  <div class="ok" id="okBox">신청이 완료됐습니다. 선택하신 지역과 분야에 맞는 공고 중 마감이 가까운 것부터 알려드릴게요.</div>
+  <div class="err" id="errBox">신청 중 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.</div>
+
+  <p class="notice">
+    개인정보 수집·이용 안내: 수집 항목은 이메일 주소(필수), 관심 지역, 관심 분야이며, 신청 시각과 유입 경로는 중복·스팸 신청을 가려내는 목적으로 함께 기록됩니다.
+    수집 목적은 선택한 지역·분야의 지원금 마감 알림 발송과 신청 내역 관리입니다. 보관 기간은 수신 거부 또는 삭제 요청 시(서비스 종료 시 포함)까지이며, 요청 시 지체 없이 삭제합니다.
+    신청 내역 보관과 알림 메일 발송은 Google Workspace(Google 스프레드시트·Apps Script)를 이용합니다. 동의를 거부할 수 있으나 거부 시 알림 신청만 제한됩니다.
+    문의·열람·정정·삭제·수신 거부: eldbs9180@gmail.com · 자세한 내용은 <a href="/privacy.html">개인정보처리방침</a>에서 확인해 주세요.
+    보조금 레이더는 정부기관이 아닌 민간 정보 서비스입니다.
+  </p>
+</main>
+
+<script>
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby9iFVXAWspOi4EXsCxRzGXwx20mBU9kHfweZ11B3oykTqNcdGiTkWfylxGhjc_lm7R/exec";
+
+document.getElementById("alertForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("submitBtn");
+  const ok = document.getElementById("okBox");
+  const err = document.getElementById("errBox");
+  ok.style.display = "none"; err.style.display = "none";
+
+  const fields = [...document.querySelectorAll("#fields input:checked")].map(x => x.value);
+  if (!fields.length) { alert("관심 분야를 하나 이상 선택해 주세요."); return; }
+  if (document.getElementById("website").value) return; // 봇 차단
+
+  const payload = {
+    region: document.getElementById("region").value,
+    fields: fields.join(", "),
+    email: document.getElementById("email").value.trim(),
+    agree: document.getElementById("agree").checked ? "동의" : "",
+    source: document.referrer || "direct",
+    created_at: new Date().toISOString()
+  };
+
+  btn.disabled = true; btn.textContent = "신청 중...";
+  try {
+    await fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    ok.style.display = "block";
+    e.target.reset();
+  } catch (_) {
+    err.style.display = "block";
+  } finally {
+    btn.disabled = false; btn.textContent = "마감 알림 신청하기";
+  }
+});
+</script>
+</body>
+</html>
