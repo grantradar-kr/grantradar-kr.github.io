@@ -1,11 +1,11 @@
 {
  "app": "보조금 레이더",
  "app_en": "GrantRadar KR",
- "generated_at": "2026-12-19T09:27:57+09:00",
- "started_at": "2026-12-19T09:11:56+09:00",
+ "generated_at": "2026-12-19T23:57:20+09:00",
+ "started_at": "2026-12-19T23:51:12+09:00",
  "today": "2026-12-19",
  "total": 16883,
- "raw_total": 20657,
+ "raw_total": 19361,
  "expired_filtered": 2204,
  "by_source": {
   "bizinfo": 120,
@@ -96,38 +96,51 @@
    "ok": true,
    "count": 4000,
    "cached": false,
-   "elapsed_sec": 45.94
+   "elapsed_sec": 47.1
   },
   {
    "source": "bokjiro",
-   "ok": true,
-   "count": 5632,
+   "ok": false,
+   "count": 4336,
    "cached": false,
-   "elapsed_sec": 782.25
+   "error": "URLError: <urlopen error timed out>",
+   "elapsed_sec": 125.83,
+   "fallback_used": true,
+   "live_count": 0,
+   "merged_from_previous": 4336,
+   "fallback_reason": "직전 정상 4336건 대비 0건(0%) 급감 → 기존 유효 공고 4336건 병합"
   },
   {
    "source": "bizinfo",
-   "ok": true,
+   "ok": false,
    "count": 120,
    "cached": false,
-   "elapsed_sec": 30.25
+   "elapsed_sec": 96.1,
+   "had_error": true,
+   "partial": true,
+   "error_page": 1,
+   "error": "URLError: <urlopen error timed out>",
+   "fallback_used": true,
+   "live_count": 0,
+   "merged_from_previous": 120,
+   "fallback_reason": "직전 정상 120건 대비 0건(0%) 급감 · 페이지 오류(1p: URLError: <urlopen error timed out>)로 조기 종료 → 기존 유효 공고 120건 병합"
   },
   {
    "source": "kstartup",
    "ok": true,
    "count": 45,
    "cached": false,
-   "elapsed_sec": 6.32
+   "elapsed_sec": 6.55
   },
   {
    "source": "gov24",
    "ok": true,
    "count": 10860,
    "cached": false,
-   "elapsed_sec": 94.83
+   "elapsed_sec": 91.28
   }
  ],
- "elapsed_sec": 961.01,
+ "elapsed_sec": 368.17,
  "data_bytes": 13642964,
  "license": "공공데이터포털·온통청년·복지로·기업마당·K-Startup 공개 데이터 기반 (민간 정보 매칭 서비스)"
 }
