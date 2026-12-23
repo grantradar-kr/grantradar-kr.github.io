@@ -22,4 +22,4 @@ Allow: /
 User-agent: AdsBot-Google
 Allow: /
 
-Sitemap: https://grantradar-kr.github.io/sitemap.xml
+Sitemap: https://grantradar.pe.kr/sitemap.xml
