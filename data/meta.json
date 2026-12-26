@@ -1,9 +1,9 @@
 {
  "app": "보조금 레이더",
  "app_en": "GrantRadar KR",
- "generated_at": "2026-12-26T10:11:42+09:00",
- "started_at": "2026-12-26T09:59:30+09:00",
- "today": "2026-12-26",
+ "generated_at": "2026-12-27T00:42:17+09:00",
+ "started_at": "2026-12-27T00:29:41+09:00",
+ "today": "2026-12-27",
  "total": 16158,
  "raw_total": 20801,
  "expired_filtered": 452,
@@ -80,7 +80,7 @@
   }
  },
  "counts": {
-  "urgent7": 137,
+  "urgent7": 141,
   "always": 15476,
   "with_apply_url": 1494,
   "with_deadline": 279,
@@ -96,38 +96,38 @@
    "ok": true,
    "count": 4159,
    "cached": false,
-   "elapsed_sec": 37.43
+   "elapsed_sec": 37.37
   },
   {
    "source": "bokjiro",
    "ok": true,
    "count": 5627,
    "cached": false,
-   "elapsed_sec": 589.92
+   "elapsed_sec": 584.95
   },
   {
    "source": "bizinfo",
    "ok": true,
    "count": 120,
    "cached": false,
-   "elapsed_sec": 22.8
+   "elapsed_sec": 57.11
   },
   {
    "source": "kstartup",
    "ok": true,
    "count": 45,
    "cached": false,
-   "elapsed_sec": 4.77
+   "elapsed_sec": 5.12
   },
   {
    "source": "gov24",
    "ok": true,
    "count": 10850,
    "cached": false,
-   "elapsed_sec": 76.21
+   "elapsed_sec": 71.0
   }
  ],
- "elapsed_sec": 732.41,
- "data_bytes": 13473903,
+ "elapsed_sec": 756.87,
+ "data_bytes": 13473927,
  "license": "공공데이터포털·온통청년·복지로·기업마당·K-Startup 공개 데이터 기반 (민간 정보 매칭 서비스)"
 }
