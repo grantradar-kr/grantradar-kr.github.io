@@ -1,18 +1,18 @@
 {
  "app": "보조금 레이더",
  "app_en": "GrantRadar KR",
- "generated_at": "2026-12-26T01:18:11+09:00",
- "started_at": "2026-12-26T01:12:31+09:00",
+ "generated_at": "2026-12-26T10:11:42+09:00",
+ "started_at": "2026-12-26T09:59:30+09:00",
  "today": "2026-12-26",
- "total": 16157,
- "raw_total": 19512,
+ "total": 16158,
+ "raw_total": 20801,
  "expired_filtered": 452,
  "by_source": {
   "kstartup": 43,
   "bizinfo": 120,
   "youthcenter": 1480,
   "bokjiro": 4339,
-  "gov24": 10175
+  "gov24": 10176
  },
  "source_labels": {
   "youthcenter": "온통청년",
@@ -23,7 +23,7 @@
  },
  "distributions": {
   "life_stages": {
-   "infant": 3502,
+   "infant": 3503,
    "youth": 3168,
    "student": 3103,
    "senior": 2776,
@@ -41,8 +41,8 @@
   "households": {
    "low_income": 3745,
    "disabled": 3286,
-   "married": 2694,
-   "pregnant": 1762,
+   "married": 2695,
+   "pregnant": 1763,
    "single": 1709,
    "single_parent": 1211,
    "multi_child": 926,
@@ -52,7 +52,7 @@
    "finance": 8914,
    "medical": 3656,
    "education": 3443,
-   "childcare": 2753,
+   "childcare": 2754,
    "senior_welfare": 2505,
    "employment": 2493,
    "business": 1871,
@@ -60,7 +60,7 @@
   },
   "regions": {
    "전국": 2681,
-   "경기": 1827,
+   "경기": 1828,
    "전남": 1623,
    "서울": 1398,
    "경남": 1152,
@@ -81,12 +81,12 @@
  },
  "counts": {
   "urgent7": 137,
-  "always": 15475,
+  "always": 15476,
   "with_apply_url": 1494,
   "with_deadline": 279,
   "status": {
    "open": 279,
-   "always": 15475,
+   "always": 15476,
    "unknown": 403
   }
  },
@@ -96,51 +96,38 @@
    "ok": true,
    "count": 4159,
    "cached": false,
-   "elapsed_sec": 35.52
+   "elapsed_sec": 37.43
   },
   {
    "source": "bokjiro",
-   "ok": false,
-   "count": 4339,
+   "ok": true,
+   "count": 5627,
    "cached": false,
-   "error": "URLError: <urlopen error timed out>",
-   "elapsed_sec": 125.37,
-   "fallback_used": true,
-   "live_count": 0,
-   "merged_from_previous": 4339,
-   "fallback_reason": "직전 정상 4339건 대비 0건(0%) 급감 → 기존 유효 공고 4339건 병합"
+   "elapsed_sec": 589.92
   },
   {
    "source": "bizinfo",
-   "ok": false,
+   "ok": true,
    "count": 120,
    "cached": false,
-   "elapsed_sec": 95.72,
-   "had_error": true,
-   "partial": true,
-   "error_page": 1,
-   "error": "URLError: <urlopen error timed out>",
-   "fallback_used": true,
-   "live_count": 0,
-   "merged_from_previous": 120,
-   "fallback_reason": "직전 정상 120건 대비 0건(0%) 급감 · 페이지 오류(1p: URLError: <urlopen error timed out>)로 조기 종료 → 기존 유효 공고 120건 병합"
+   "elapsed_sec": 22.8
   },
   {
    "source": "kstartup",
    "ok": true,
    "count": 45,
    "cached": false,
-   "elapsed_sec": 8.26
+   "elapsed_sec": 4.77
   },
   {
    "source": "gov24",
    "ok": true,
-   "count": 10849,
+   "count": 10850,
    "cached": false,
-   "elapsed_sec": 73.64
+   "elapsed_sec": 76.21
   }
  ],
- "elapsed_sec": 339.6,
- "data_bytes": 13473104,
+ "elapsed_sec": 732.41,
+ "data_bytes": 13473903,
  "license": "공공데이터포털·온통청년·복지로·기업마당·K-Startup 공개 데이터 기반 (민간 정보 매칭 서비스)"
 }
