@@ -1,18 +1,18 @@
 {
  "app": "보조금 레이더",
  "app_en": "GrantRadar KR",
- "generated_at": "2027-01-02T11:03:25+09:00",
- "started_at": "2027-01-02T10:52:04+09:00",
- "today": "2027-01-02",
+ "generated_at": "2027-01-03T01:09:59+09:00",
+ "started_at": "2027-01-03T00:58:11+09:00",
+ "today": "2027-01-03",
  "total": 14887,
  "raw_total": 19371,
- "expired_filtered": 461,
+ "expired_filtered": 463,
  "by_source": {
-  "gov24": 10361,
   "kstartup": 29,
   "bizinfo": 120,
+  "gov24": 10360,
   "youthcenter": 54,
-  "bokjiro": 4323
+  "bokjiro": 4324
  },
  "source_labels": {
   "youthcenter": "온통청년",
@@ -24,13 +24,13 @@
  "distributions": {
   "life_stages": {
    "infant": 3459,
-   "student": 2752,
+   "student": 2751,
    "senior": 2743,
    "youth": 1821,
    "middle": 902
   },
   "jobs": {
-   "student": 1720,
+   "student": 1719,
    "self_employed": 1185,
    "jobseeker": 852,
    "employee": 753,
@@ -51,8 +51,8 @@
   "domains": {
    "finance": 8378,
    "medical": 3552,
-   "childcare": 2740,
-   "education": 2734,
+   "childcare": 2739,
+   "education": 2733,
    "senior_welfare": 2476,
    "employment": 1599,
    "business": 1500,
@@ -80,14 +80,14 @@
   }
  },
  "counts": {
-  "urgent7": 29,
-  "always": 14618,
+  "urgent7": 30,
+  "always": 14617,
   "with_apply_url": 134,
-  "with_deadline": 169,
+  "with_deadline": 168,
   "status": {
-   "open": 169,
-   "always": 14618,
-   "unknown": 100
+   "open": 168,
+   "always": 14617,
+   "unknown": 102
   }
  },
  "sources": [
@@ -96,38 +96,38 @@
    "ok": true,
    "count": 2804,
    "cached": false,
-   "elapsed_sec": 23.4
+   "elapsed_sec": 25.89
   },
   {
    "source": "bokjiro",
    "ok": true,
    "count": 5552,
    "cached": false,
-   "elapsed_sec": 553.26
+   "elapsed_sec": 575.51
   },
   {
    "source": "bizinfo",
    "ok": true,
    "count": 120,
    "cached": false,
-   "elapsed_sec": 22.08
+   "elapsed_sec": 23.71
   },
   {
    "source": "kstartup",
    "ok": true,
    "count": 30,
    "cached": false,
-   "elapsed_sec": 7.63
+   "elapsed_sec": 4.97
   },
   {
    "source": "gov24",
    "ok": true,
    "count": 10865,
    "cached": false,
-   "elapsed_sec": 73.04
+   "elapsed_sec": 77.15
   }
  ],
- "elapsed_sec": 680.52,
- "data_bytes": 11969598,
+ "elapsed_sec": 708.39,
+ "data_bytes": 11969486,
  "license": "공공데이터포털·온통청년·복지로·기업마당·K-Startup 공개 데이터 기반 (민간 정보 매칭 서비스)"
 }
